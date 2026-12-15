@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Tủ Truyện</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --card: #18181d;
+      --card-hover: #222229;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --border: #2a2a33;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    .app {
+      max-width: 860px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(24, 24, 29, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .header-title {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--card-hover);
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* MÀN 1: DANH SÁCH TRUYỆN */
+    .view { padding: 16px; }
+    .comic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 14px;
+    }
+    .comic-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .comic-card:active { transform: scale(0.98); }
+    .cover-wrap {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: var(--card-hover);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .comic-card-body { padding: 10px; }
+    .comic-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .comic-card-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* MÀN 2: DANH SÁCH CHAP */
+    .comic-header-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .detail-cover {
+      width: 80px;
+      aspect-ratio: 3 / 4;
+      border-radius: 8px;
+      background: var(--card-hover);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .detail-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .detail-meta h2 { font-size: 17px; margin-bottom: 4px; }
+    .detail-meta p { font-size: 13px; color: var(--muted); }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .chap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chap-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .chap-item:hover { background: var(--card-hover); }
+    .chap-title { font-size: 14px; font-weight: 600; }
+    .chap-sub { font-size: 12px; color: var(--muted); }
+
+    /* MÀN 3: ĐỌC TRUYỆN */
+    .reader-view { display: none; }
+    .strip {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .strip img {
+      width: 100%;
+      height: auto;
+      display: block;
+      image-rendering: high-quality;
+    }
+    .reader-footer {
+      padding: 20px 16px 40px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-left">
+      <button class="btn btn-sm" id="backBtn" style="display:none;">← Quay lại</button>
+      <div class="header-title" id="headerTitle">Tủ Truyện</div>
+    </div>
+    <button class="btn btn-primary btn-sm" id="continueBtn" style="display:none;">Đọc tiếp</button>
+  </header>
+
+  <!-- MÀN 1: TỦ TRUYỆN -->
+  <section class="view" id="libraryView">
+    <div class="comic-grid" id="comicGrid"></div>
+  </section>
+
+  <!-- MÀN 2: CHI TIẾT TRUYỆN & DANH SÁCH CHAP -->
+  <section class="view" id="detailView" style="display:none;">
+    <div class="comic-header-box">
+      <div class="detail-cover" id="detailCover"></div>
+      <div class="detail-meta">
+        <h2 id="detailTitle"></h2>
+        <p id="detailDesc"></p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <span id="chapCount" style="font-size:13px; color:var(--muted);">0 chap</span>
+      <button class="btn btn-sm" id="sortBtn">⇅ Đảo thứ tự</button>
+    </div>
+    <div class="chap-list" id="chapList"></div>
+  </section>
+
+  <!-- MÀN 3: ĐỌC CHAP -->
+  <section class="reader-view" id="readerView">
+    <div class="strip" id="comicStrip"></div>
+    <div class="reader-footer">
+      <button class="btn" id="prevBtn">← Chap trước</button>
+      <button class="btn btn-primary" id="nextBtn">Chap sau →</button>
+    </div>
+  </section>
+</div>
+
+<script>
+// ================= DỮ LIỆU TRUYỆN CỦA BẠN =================
+const LIBRARY = [
+  {
+    id: "truyen-1",
+    title: "Tên Truyện Mẫu",
+    description: "Bấm vào chap bên dưới để đọc.",
+    cover: "", // Điền đường dẫn ảnh bìa, ví dụ: "truyen-1/chap-1/01.jpg"
+    chapters: [
+      {
+        title: "Chap 1",
+        images: [
+          // Điền danh sách ảnh của chap 1 vào đây
+        ]
+      }
+    ]
+  }
+];
+// ==========================================================
+
+let currentComicIdx = -1;
+let currentChapIdx = -1;
+let isReversed = false;
+
+function getSavedProgress(comicId) {
+  return localStorage.getItem('read_progress_' + comicId);
+}
+
+function saveProgress(comicId, chapIdx) {
+  localStorage.setItem('read_progress_' + comicId, String(chapIdx));
+}
+
+function showLibrary() {
+  currentComicIdx = -1;
+  currentChapIdx = -1;
+  document.getElementById('libraryView').style.display = 'block';
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('readerView').style.display = 'none';
+  document.getElementById('backBtn').style.display = 'none';
+  document.getElementById('continueBtn').style.display = 'none';
+  document.getElementById('headerTitle').textContent = 'Tủ Truyện';
+
+  const grid = document.getElementById('comicGrid');
+  grid.innerHTML = '';
+  LIBRARY.forEach((comic, idx) => {
+    const card = document.createElement('div');
+    card.className = 'comic-card';
+    card.innerHTML = `
+      <div class="cover-wrap">
+        ${comic.cover ? `<img src="${comic.cover}" alt="">` : 'Chưa có bìa'}
+      </div>
+      <div class="comic-card-body">
+        <div class="comic-card-title">${comic.title}</div>
+        <div class="comic-card-sub">${comic.chapters.length} chap</div>
+      </div>
+    `;
+    card.onclick = () => showDetail(idx);
+    grid.appendChild(card);
+  });
+  window.scrollTo(0, 0);
+}
+
+function showDetail(comicIdx) {
+  currentComicIdx = comicIdx;
+  currentChapIdx = -1;
+  const comic = LIBRARY[comicIdx];
+
+  document.getElementById('libraryView').style.display = 'none';
+  document.getElementById('detailView').style.display = 'block';
+  document.getElementById('readerView').style.display = 'none';
+
+  const backBtn = document.getElementById('backBtn');
+  backBtn.style.display = 'inline-block';
+  backBtn.textContent = '← Tủ truyện';
+  backBtn.onclick = showLibrary;
+
+  document.getElementById('headerTitle').textContent = comic.title;
+  document.getElementById('detailTitle').textContent = comic.title;
+  document.getElementById('detailDesc').textContent = comic.description || '';
+  document.getElementById('detailCover').innerHTML = comic.cover ? `<img src="${comic.cover}" alt="">` : '';
+
+  const saved = getSavedProgress(comic.id);
+  const contBtn = document.getElementById('continueBtn');
+  if (saved !== null && comic.chapters[Number(saved)]) {
+    const sIdx = Number(saved);
+    contBtn.style.display = 'inline-block';
+    contBtn.textContent = `Đọc tiếp: ${comic.chapters[sIdx].title}`;
+    contBtn.onclick = () => openChap(comicIdx, sIdx);
+  } else {
+    contBtn.style.display = 'none';
+  }
+
+  renderChapList();
+  window.scrollTo(0, 0);
+}
+
+function renderChapList() {
+  const comic = LIBRARY[currentComicIdx];
+  const list = document.getElementById('chapList');
+  list.innerHTML = '';
+  document.getElementById('chapCount').textContent = `${comic.chapters.length} chap`;
+
+  const saved = getSavedProgress(comic.id);
+  const indices = comic.chapters.map((_, i) => i);
+  if (isReversed) indices.reverse();
+
+  indices.forEach((realIdx) => {
+    const chap = comic.chapters[realIdx];
+    const item = document.createElement('div');
+    item.className = 'chap-item';
+    const isReading = saved !== null && Number(saved) === realIdx;
+    item.innerHTML = `
+      <div>
+        <div class="chap-title">${chap.title} ${isReading ? '<span style="color:#60a5fa;font-size:12px;">(Đang đọc)</span>' : ''}</div>
+        <div class="chap-sub">${chap.images.length} trang</div>
+      </div>
+      <div class="chap-sub">Đọc →</div>
+    `;
+    item.onclick = () => openChap(currentComicIdx, realIdx);
+    list.appendChild(item);
+  });
+}
+
+function openChap(comicIdx, chapIdx) {
+  currentComicIdx = comicIdx;
+  currentChapIdx = chapIdx;
+  const comic = LIBRARY[comicIdx];
+  const chap = comic.chapters[chapIdx];
+  if (!chap) return;
+
+  saveProgress(comic.id, chapIdx);
+
+  document.getElementById('libraryView').style.display = 'none';
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('readerView').style.display = 'block';
+  document.getElementById('continueBtn').style.display = 'none';
+
+  const backBtn = document.getElementById('backBtn');
+  backBtn.style.display = 'inline-block';
+  backBtn.textContent = '← Danh sách chap';
+  backBtn.onclick = () => showDetail(comicIdx);
+
+  document.getElementById('headerTitle').textContent = `${comic.title} • ${chap.title}`;
+
+  const strip = document.getElementById('comicStrip');
+  strip.innerHTML = '';
+  chap.images.forEach((src) => {
+    const img = document.createElement('img');
+    img.src = src;
+    img.loading = 'lazy';
+    strip.appendChild(img);
+  });
+
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  prevBtn.disabled = chapIdx <= 0;
+  prevBtn.onclick = () => { if (chapIdx > 0) openChap(comicIdx, chapIdx - 1); };
+  nextBtn.disabled = chapIdx >= comic.chapters.length - 1;
+  nextBtn.onclick = () => { if (chapIdx < comic.chapters.length - 1) openChap(comicIdx, chapIdx + 1); };
+
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('sortBtn').onclick = () => {
+  isReversed = !isReversed;
+  renderChapList();
+};
+
+showLibrary();
+</script>
+</body>
+  </html>
+  
