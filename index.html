@@ -95,6 +95,130 @@
     button.danger:hover { background: rgba(229, 72, 77, 0.28); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
+    .lens-icon {
+      width: 18px;
+      height: 18px;
+      display: block;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .search-toggle-btn {
+      padding: 7px 9px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-toggle-btn.active {
+      border-color: var(--accent);
+      background: rgba(79, 124, 255, 0.18);
+      color: #8ab0ff;
+    }
+
+    .search-bar-wrap {
+      display: none;
+      position: sticky;
+      top: 53px;
+      z-index: 19;
+      background: rgba(15, 17, 23, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+    }
+    .search-bar-wrap.open {
+      display: block;
+    }
+    .search-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      position: relative;
+    }
+    .search-input-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+    .search-input-box input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 3px 2px;
+      font-size: 0.95rem;
+    }
+    .search-clear-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 2px 6px;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .search-clear-btn:hover {
+      color: var(--text);
+      background: transparent;
+    }
+
+    .search-results {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      max-height: 62vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      z-index: 35;
+    }
+    .search-results.open {
+      display: block;
+    }
+    .search-result-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(42, 48, 66, 0.65);
+    }
+    .search-result-item:last-child {
+      border-bottom: none;
+    }
+    .search-result-item:hover {
+      background: var(--panel-2);
+    }
+    .search-result-thumb {
+      width: 44px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: var(--panel-2);
+      flex-shrink: 0;
+    }
+    .search-result-title {
+      font-weight: 600;
+      font-size: 0.94rem;
+      word-break: break-word;
+    }
+    .search-empty {
+      padding: 14px 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
     .mini-btn {
       padding: 5px 9px;
       font-size: 0.82rem;
@@ -303,9 +427,36 @@
   <header id="mainHeader">
     <div class="brand" onclick="goHome()">Kho Truyện</div>
     <div class="row-actions" id="headerActions">
-      <button class="primary" onclick="openCreateComicModal()">+ Đăng truyện</button>
+      <button type="button" class="search-toggle-btn" id="searchToggleBtn" aria-label="Tìm kiếm truyện" onclick="toggleSearchBar(event)">
+        <svg class="lens-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+        </svg>
+      </button>
+      <button type="button" class="primary" onclick="openCreateComicModal()">+ Đăng truyện</button>
     </div>
   </header>
+
+  <div class="search-bar-wrap" id="searchBarWrap" onclick="event.stopPropagation()">
+    <div class="search-inner">
+      <div class="search-input-box">
+        <svg class="lens-icon" style="color:var(--muted);flex-shrink:0" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+        </svg>
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Tìm kiếm truyện tranh..."
+          autocomplete="off"
+          oninput="handleSearchInput()"
+          onfocus="handleSearchInput()"
+        />
+        <button type="button" class="search-clear-btn" id="searchClearBtn" aria-label="Xóa từ khóa" onclick="clearSearchInput()" style="display:none">×</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
 
   <main id="app">Đang tải dữ liệu...</main>
 
@@ -412,10 +563,124 @@
       comics: [],
       currentComic: null,
       chapters: [],
-      currentChapter: null
+      currentChapter: null,
+      searchOpen: false
     };
 
+    const SEARCH_LENS_SVG = `
+      <svg class="lens-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+      </svg>
+    `;
+
     let lastScrollY = window.scrollY;
+
+    function normalizeSearchText(str = "") {
+      return String(str)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase()
+        .trim();
+    }
+
+    function closeSearchBar() {
+      state.searchOpen = false;
+      const wrap = document.getElementById("searchBarWrap");
+      const results = document.getElementById("searchResults");
+      const toggleBtn = document.getElementById("searchToggleBtn");
+      if (wrap) wrap.classList.remove("open");
+      if (results) {
+        results.classList.remove("open");
+        results.innerHTML = "";
+      }
+      if (toggleBtn) toggleBtn.classList.remove("active");
+    }
+
+    function toggleSearchBar(event) {
+      if (event) event.stopPropagation();
+      if (state.view !== "home") return;
+
+      if (state.searchOpen) {
+        closeSearchBar();
+        return;
+      }
+
+      state.searchOpen = true;
+      const wrap = document.getElementById("searchBarWrap");
+      const toggleBtn = document.getElementById("searchToggleBtn");
+      const input = document.getElementById("searchInput");
+
+      if (wrap) wrap.classList.add("open");
+      if (toggleBtn) toggleBtn.classList.add("active");
+      if (input) {
+        input.focus();
+        handleSearchInput();
+      }
+    }
+
+    function clearSearchInput() {
+      const input = document.getElementById("searchInput");
+      const clearBtn = document.getElementById("searchClearBtn");
+      const results = document.getElementById("searchResults");
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
+      if (clearBtn) clearBtn.style.display = "none";
+      if (results) {
+        results.classList.remove("open");
+        results.innerHTML = "";
+      }
+    }
+
+    function handleSearchInput() {
+      if (state.view !== "home" || !state.searchOpen) return;
+      const input = document.getElementById("searchInput");
+      const clearBtn = document.getElementById("searchClearBtn");
+      const resultsEl = document.getElementById("searchResults");
+      if (!input || !resultsEl) return;
+
+      const rawQuery = input.value;
+      const normQuery = normalizeSearchText(rawQuery);
+      if (clearBtn) {
+        clearBtn.style.display = rawQuery.length > 0 ? "inline-flex" : "none";
+      }
+
+      if (!normQuery) {
+        resultsEl.classList.remove("open");
+        resultsEl.innerHTML = "";
+        return;
+      }
+
+      const matches = state.comics.filter(c =>
+        normalizeSearchText(c.title).includes(normQuery)
+      );
+
+      if (!matches.length) {
+        resultsEl.innerHTML = `<div class="search-empty">Không tìm thấy truyện khớp với "${escapeHtml(rawQuery.trim())}".</div>`;
+        resultsEl.classList.add("open");
+        return;
+      }
+
+      resultsEl.innerHTML = matches.map(c => `
+        <div class="search-result-item" onclick="selectComicFromSearch('${c.id}')">
+          ${c.cover_url
+            ? `<img class="search-result-thumb" src="${escapeHtml(c.cover_url)}" alt="${escapeHtml(c.title)}" loading="lazy" />`
+            : `<div class="search-result-thumb" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.7rem">No img</div>`
+          }
+          <div class="search-result-title">${escapeHtml(c.title)}</div>
+        </div>
+      `).join("");
+      resultsEl.classList.add("open");
+    }
+
+    async function selectComicFromSearch(comicId) {
+      closeSearchBar();
+      await openComicDetail(comicId);
+    }
 
     function syncReaderChrome() {
       const header = document.getElementById("mainHeader");
@@ -426,6 +691,9 @@
       app.classList.toggle("reader-main", isReader);
       if (!isReader) {
         header.classList.remove("auto-hidden");
+      }
+      if (state.view !== "home") {
+        closeSearchBar();
       }
       lastScrollY = window.scrollY;
     }
@@ -464,6 +732,9 @@
 
     document.addEventListener("click", () => {
       closeAllMenus();
+      if (state.searchOpen) {
+        closeSearchBar();
+      }
     });
 
     function escapeHtml(str = "") {
@@ -527,7 +798,10 @@
     function renderHeader() {
       const headerActions = document.getElementById("headerActions");
       if (state.view === "home") {
-        headerActions.innerHTML = `<button class="primary" onclick="openCreateComicModal()">+ Đăng truyện</button>`;
+        headerActions.innerHTML = `
+          <button type="button" class="search-toggle-btn ${state.searchOpen ? "active" : ""}" id="searchToggleBtn" aria-label="Tìm kiếm truyện" onclick="toggleSearchBar(event)">${SEARCH_LENS_SVG}</button>
+          <button type="button" class="primary" onclick="openCreateComicModal()">+ Đăng truyện</button>
+        `;
       } else if (state.view === "comic" && state.currentComic) {
         headerActions.innerHTML = `
           <button onclick="goHome()">← Trang chủ</button>
@@ -597,6 +871,7 @@
 
     async function openComicDetail(comicId) {
       closeAllMenus();
+      closeSearchBar();
       const comic = state.comics.find(c => c.id === comicId);
       if (!comic) {
         await loadComics();
@@ -668,6 +943,7 @@
 
     function openReader(chapterId) {
       closeAllMenus();
+      closeSearchBar();
       const idx = state.chapters.findIndex(item => item.id === chapterId);
       if (idx === -1) return;
       const ch = state.chapters[idx];
@@ -702,6 +978,7 @@
     }
 
     function openCreateComicModal() {
+      closeSearchBar();
       document.getElementById("comicModalTitle").textContent = "Đăng bộ truyện mới";
       document.getElementById("comicEditId").value = "";
       document.getElementById("comicTitleInput").value = "";
