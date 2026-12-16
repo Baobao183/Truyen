@@ -93,7 +93,7 @@
       color: #ff8b8f;
     }
     button.danger:hover { background: rgba(229, 72, 77, 0.28); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .mini-btn {
       padding: 5px 9px;
@@ -158,7 +158,7 @@
     }
     main.reader-main {
       max-width: 100%;
-      padding: 0 0 36px;
+      padding: 0 0 28px;
     }
     .grid {
       display: grid;
@@ -252,6 +252,19 @@
       height: auto;
       display: block;
       image-rendering: high-quality;
+    }
+    .reader-nav-footer {
+      max-width: 820px;
+      margin: 16px auto 0;
+      padding: 0 12px;
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+    }
+    .reader-nav-footer button {
+      flex: 1;
+      padding: 10px 12px;
+      font-weight: 600;
     }
 
     dialog {
@@ -655,8 +668,12 @@
 
     function openReader(chapterId) {
       closeAllMenus();
-      const ch = state.chapters.find(item => item.id === chapterId);
-      if (!ch) return;
+      const idx = state.chapters.findIndex(item => item.id === chapterId);
+      if (idx === -1) return;
+      const ch = state.chapters[idx];
+      const prevCh = idx > 0 ? state.chapters[idx - 1] : null;
+      const nextCh = idx < state.chapters.length - 1 ? state.chapters[idx + 1] : null;
+
       state.view = "reader";
       state.currentChapter = ch;
       syncReaderChrome();
@@ -666,9 +683,13 @@
       const app = document.getElementById("app");
       app.innerHTML = `
         <div class="reader-pages" onclick="toggleReaderHeaderOnTap()">
-          ${imgs.map((url, idx) => `
-            <img src="${escapeHtml(url)}" alt="Trang ${idx + 1}" loading="lazy" />
+          ${imgs.map((url, pageIdx) => `
+            <img src="${escapeHtml(url)}" alt="Trang ${pageIdx + 1}" loading="lazy" />
           `).join("")}
+        </div>
+        <div class="reader-nav-footer">
+          <button type="button" ${prevCh ? `onclick="openReader('${prevCh.id}')"` : "disabled"}>← Chap trước</button>
+          <button type="button" ${nextCh ? `onclick="openReader('${nextCh.id}')"` : "disabled"}>Chap sau →</button>
         </div>
       `;
       window.scrollTo({ top: 0, behavior: "instant" });
