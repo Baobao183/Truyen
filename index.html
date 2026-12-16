@@ -77,6 +77,54 @@
     button.danger:hover { background: rgba(229, 72, 77, 0.28); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
+    .menu-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .icon-btn {
+      padding: 6px 10px;
+      font-size: 1.15rem;
+      line-height: 1.1;
+      min-width: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 165px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      z-index: 40;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .dropdown-menu.open {
+      display: flex;
+    }
+    .dropdown-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+    }
+    .dropdown-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .dropdown-item.danger-text {
+      color: #ff8b8f;
+    }
+
     main {
       max-width: 960px;
       margin: 0 auto;
@@ -146,10 +194,9 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 14px;
+      padding: 10px 12px 10px 14px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       justify-content: space-between;
     }
@@ -157,7 +204,8 @@
       font-weight: 600;
       cursor: pointer;
       flex: 1;
-      min-width: 160px;
+      min-width: 0;
+      padding: 4px 0;
     }
     .chapter-title:hover { color: #8ab0ff; }
 
@@ -324,6 +372,27 @@
       currentChapter: null
     };
 
+    function closeAllMenus(exceptMenuId = null) {
+      document.querySelectorAll(".dropdown-menu.open").forEach(menu => {
+        if (menu.id !== exceptMenuId) {
+          menu.classList.remove("open");
+        }
+      });
+    }
+
+    function toggleMenu(event, menuId) {
+      event.stopPropagation();
+      const menu = document.getElementById(menuId);
+      if (!menu) return;
+      const willOpen = !menu.classList.contains("open");
+      closeAllMenus(willOpen ? menuId : null);
+      menu.classList.toggle("open", willOpen);
+    }
+
+    document.addEventListener("click", () => {
+      closeAllMenus();
+    });
+
     function escapeHtml(str = "") {
       return String(str).replace(/[&<>"']/g, (m) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -373,6 +442,7 @@
     }
 
     async function goHome() {
+      closeAllMenus();
       state.view = "home";
       state.currentComic = null;
       state.currentChapter = null;
@@ -387,9 +457,14 @@
       } else if (state.view === "comic" && state.currentComic) {
         headerActions.innerHTML = `
           <button onclick="goHome()">← Trang chủ</button>
-          <button class="primary" onclick="openAddChapterModal('${state.currentComic.id}')">+ Thêm chap</button>
-          <button onclick="openEditComicModal('${state.currentComic.id}')">Sửa truyện</button>
-          <button class="danger" onclick="openDeleteComicModal('${state.currentComic.id}')">Xóa truyện</button>
+          <div class="menu-wrap">
+            <button type="button" class="icon-btn" aria-label="Tùy chọn truyện" onclick="toggleMenu(event, 'comicMenu')">☰</button>
+            <div class="dropdown-menu" id="comicMenu" onclick="event.stopPropagation()">
+              <button type="button" class="dropdown-item" onclick="closeAllMenus(); openAddChapterModal('${state.currentComic.id}')">+ Thêm chap</button>
+              <button type="button" class="dropdown-item" onclick="closeAllMenus(); openEditComicModal('${state.currentComic.id}')">Sửa truyện</button>
+              <button type="button" class="dropdown-item danger-text" onclick="closeAllMenus(); openDeleteComicModal('${state.currentComic.id}')">Xóa truyện</button>
+            </div>
+          </div>
         `;
       } else if (state.view === "reader" && state.currentComic) {
         headerActions.innerHTML = `
@@ -447,6 +522,7 @@
     }
 
     async function openComicDetail(comicId) {
+      closeAllMenus();
       const comic = state.comics.find(c => c.id === comicId);
       if (!comic) {
         await loadComics();
@@ -490,18 +566,22 @@
 
         <h3 style="margin:0 0 10px">Các chap (${state.chapters.length})</h3>
         ${!state.chapters.length
-          ? `<p class="muted">Chưa có chap nào. Bấm <strong>+ Thêm chap</strong> để tải trang truyện lên.</p>`
+          ? `<p class="muted">Chưa có chap nào. Bấm nút <strong>☰</strong> ở góc trên bên phải để thêm chap.</p>`
           : `<div class="chapter-list">
-              ${state.chapters.map(ch => {
+              ${state.chapters.map((ch, idx) => {
                 const count = Array.isArray(ch.images) ? ch.images.length : 0;
+                const menuId = `chapMenu_${idx}`;
                 return `
                   <div class="chapter-item">
                     <div class="chapter-title" onclick="openReader('${ch.id}')">
                       ${escapeHtml(ch.title)} <span class="muted">(${count} trang)</span>
                     </div>
-                    <div class="row-actions">
-                      <button onclick="openEditChapterModal('${ch.id}')">Sửa</button>
-                      <button class="danger" onclick="openDeleteChapterModal('${ch.id}')">Xóa</button>
+                    <div class="menu-wrap">
+                      <button type="button" class="icon-btn" aria-label="Tùy chọn chap" onclick="toggleMenu(event, '${menuId}')">⋮</button>
+                      <div class="dropdown-menu" id="${menuId}" onclick="event.stopPropagation()">
+                        <button type="button" class="dropdown-item" onclick="closeAllMenus(); openEditChapterModal('${ch.id}')">Sửa</button>
+                        <button type="button" class="dropdown-item danger-text" onclick="closeAllMenus(); openDeleteChapterModal('${ch.id}')">Xóa</button>
+                      </div>
                     </div>
                   </div>
                 `;
@@ -512,6 +592,7 @@
     }
 
     function openReader(chapterId) {
+      closeAllMenus();
       const ch = state.chapters.find(item => item.id === chapterId);
       if (!ch) return;
       state.view = "reader";
