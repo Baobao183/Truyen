@@ -32,22 +32,40 @@
       background: rgba(15, 17, 23, 0.92);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 10px 14px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
+      flex-wrap: nowrap;
+      gap: 8px;
       align-items: center;
       justify-content: space-between;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+    header.reader-header {
+      position: fixed;
+      left: 0;
+      right: 0;
+      padding: 6px 10px;
+      background: rgba(15, 17, 23, 0.85);
+      justify-content: flex-end;
+    }
+    header.reader-header .brand {
+      display: none;
+    }
+    header.auto-hidden {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
     }
     .brand {
       font-weight: 700;
       font-size: 1.05rem;
       cursor: pointer;
+      white-space: nowrap;
     }
     .row-actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      flex-wrap: nowrap;
+      gap: 6px;
       align-items: center;
     }
     button, input, textarea {
@@ -76,6 +94,14 @@
     }
     button.danger:hover { background: rgba(229, 72, 77, 0.28); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .mini-btn {
+      padding: 5px 9px;
+      font-size: 0.82rem;
+      line-height: 1.2;
+      border-radius: 7px;
+      background: rgba(31, 36, 51, 0.92);
+    }
 
     .menu-wrap {
       position: relative;
@@ -129,6 +155,10 @@
       max-width: 960px;
       margin: 0 auto;
       padding: 18px 14px 64px;
+    }
+    main.reader-main {
+      max-width: 100%;
+      padding: 0 0 36px;
     }
     .grid {
       display: grid;
@@ -214,7 +244,7 @@
       flex-direction: column;
       align-items: center;
       gap: 0;
-      margin-top: 12px;
+      margin: 0;
     }
     .reader-pages img {
       width: 100%;
@@ -257,7 +287,7 @@
   </style>
 </head>
 <body>
-  <header>
+  <header id="mainHeader">
     <div class="brand" onclick="goHome()">Kho Truyện</div>
     <div class="row-actions" id="headerActions">
       <button class="primary" onclick="openCreateComicModal()">+ Đăng truyện</button>
@@ -372,6 +402,36 @@
       currentChapter: null
     };
 
+    let lastScrollY = window.scrollY;
+
+    function syncReaderChrome() {
+      const header = document.getElementById("mainHeader");
+      const app = document.getElementById("app");
+      const isReader = state.view === "reader";
+
+      header.classList.toggle("reader-header", isReader);
+      app.classList.toggle("reader-main", isReader);
+      if (!isReader) {
+        header.classList.remove("auto-hidden");
+      }
+      lastScrollY = window.scrollY;
+    }
+
+    window.addEventListener("scroll", () => {
+      if (state.view !== "reader") return;
+      const header = document.getElementById("mainHeader");
+      const currentY = window.scrollY;
+
+      if (currentY <= 24) {
+        header.classList.remove("auto-hidden");
+      } else if (currentY > lastScrollY + 8) {
+        header.classList.add("auto-hidden");
+      } else if (currentY < lastScrollY - 8) {
+        header.classList.remove("auto-hidden");
+      }
+      lastScrollY = currentY;
+    }, { passive: true });
+
     function closeAllMenus(exceptMenuId = null) {
       document.querySelectorAll(".dropdown-menu.open").forEach(menu => {
         if (menu.id !== exceptMenuId) {
@@ -446,6 +506,7 @@
       state.view = "home";
       state.currentComic = null;
       state.currentChapter = null;
+      syncReaderChrome();
       renderHeader();
       await loadComics();
     }
@@ -468,8 +529,8 @@
         `;
       } else if (state.view === "reader" && state.currentComic) {
         headerActions.innerHTML = `
-          <button onclick="openComicDetail('${state.currentComic.id}')">← Danh sách chap</button>
-          <button onclick="goHome()">Trang chủ</button>
+          <button type="button" class="mini-btn" onclick="openComicDetail('${state.currentComic.id}')">← Chap</button>
+          <button type="button" class="mini-btn" onclick="goHome()">🏠</button>
         `;
       }
     }
@@ -531,6 +592,7 @@
       state.view = "comic";
       state.currentComic = comic;
       state.currentChapter = null;
+      syncReaderChrome();
       renderHeader();
 
       const app = document.getElementById("app");
@@ -597,20 +659,25 @@
       if (!ch) return;
       state.view = "reader";
       state.currentChapter = ch;
+      syncReaderChrome();
       renderHeader();
 
       const imgs = Array.isArray(ch.images) ? ch.images : [];
       const app = document.getElementById("app");
       app.innerHTML = `
-        <h2 style="margin:0 0 4px">${escapeHtml(state.currentComic.title)}</h2>
-        <div class="muted">${escapeHtml(ch.title)} · ${imgs.length} trang</div>
-        <div class="reader-pages">
+        <div class="reader-pages" onclick="toggleReaderHeaderOnTap()">
           ${imgs.map((url, idx) => `
             <img src="${escapeHtml(url)}" alt="Trang ${idx + 1}" loading="lazy" />
           `).join("")}
         </div>
       `;
       window.scrollTo({ top: 0, behavior: "instant" });
+      lastScrollY = 0;
+    }
+
+    function toggleReaderHeaderOnTap() {
+      if (state.view !== "reader") return;
+      document.getElementById("mainHeader").classList.toggle("auto-hidden");
     }
 
     function openCreateComicModal() {
