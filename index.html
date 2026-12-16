@@ -589,8 +589,12 @@
     function closeSearchBar() {
       state.searchOpen = false;
       const wrap = document.getElementById("searchBarWrap");
+      const input = document.getElementById("searchInput");
+      const clearBtn = document.getElementById("searchClearBtn");
       const results = document.getElementById("searchResults");
       const toggleBtn = document.getElementById("searchToggleBtn");
+      if (input) input.value = "";
+      if (clearBtn) clearBtn.style.display = "none";
       if (wrap) wrap.classList.remove("open");
       if (results) {
         results.classList.remove("open");
