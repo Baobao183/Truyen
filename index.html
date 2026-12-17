@@ -393,13 +393,95 @@
       gap: 16px;
       margin-bottom: 18px;
     }
+    .comic-top-row {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      width: 100%;
+    }
     .comic-header img {
-      width: 130px;
+      width: 120px;
       aspect-ratio: 3 / 4;
       object-fit: cover;
       border-radius: 8px;
       background: var(--panel-2);
+      flex-shrink: 0;
     }
+    .comic-side-actions {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-self: center;
+    }
+    .read-action-btn {
+      width: 100%;
+      max-width: 220px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      border-radius: 9px;
+      text-align: center;
+    }
+    .comic-meta {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .chapters-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 10px;
+    }
+    .chapters-toolbar h3 {
+      margin: 0;
+    }
+    .chapters-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chap-tool-btn {
+      padding: 5px 8px;
+      font-size: 0.8rem;
+      line-height: 1.1;
+      border-radius: 7px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chap-tool-btn.active {
+      border-color: var(--accent);
+      background: rgba(79, 124, 255, 0.18);
+      color: #8ab0ff;
+    }
+    .chap-search-box {
+      display: none;
+      margin-bottom: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px 10px;
+      align-items: center;
+      gap: 8px;
+    }
+    .chap-search-box.open {
+      display: flex;
+    }
+    .chap-search-box input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 0.9rem;
+      padding: 3px 2px;
+    }
+
     .chapter-list {
       display: flex;
       flex-direction: column;
@@ -421,8 +503,16 @@
       flex: 1;
       min-width: 0;
       padding: 4px 0;
+      word-break: break-word;
     }
     .chapter-title:hover { color: #8ab0ff; }
+    .reading-tag {
+      color: #8ab0ff;
+      font-weight: 600;
+      font-size: 0.84rem;
+      margin-left: 4px;
+      white-space: nowrap;
+    }
 
     .reader-pages {
       display: flex;
@@ -637,15 +727,22 @@
     const SITE_UNLOCK_KEY = "kho_truyen_session_unlocked";
     const SITE_LOCK_ANSWER = "Việt Nam";
 
+    const SAVED_COMIC_KEY = "kho_truyen_current_comic_id";
+    const SAVED_CHAPTER_KEY = "kho_truyen_current_chapter_id";
+    const READING_MAP_KEY = "kho_truyen_reading_chapters_map";
+
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let state = {
       view: "home", // "home" | "comic" | "reader"
       comics: [],
       currentComic: null,
-      chapters: [],
+      chapters: [], // luôn giữ theo thứ tự chuẩn để Chap trước / Chap sau chính xác
       currentChapter: null,
-      searchOpen: false
+      searchOpen: false,
+      reverseChapters: false,
+      chapSearchOpen: false,
+      chapSearchQuery: ""
     };
 
     const SEARCH_LENS_SVG = `
@@ -657,6 +754,48 @@
 
     let lastScrollY = window.scrollY;
 
+    function saveReadingSession(comicId, chapterId = "") {
+      try {
+        if (comicId) sessionStorage.setItem(SAVED_COMIC_KEY, comicId);
+        else sessionStorage.removeItem(SAVED_COMIC_KEY);
+
+        if (chapterId) sessionStorage.setItem(SAVED_CHAPTER_KEY, chapterId);
+        else sessionStorage.removeItem(SAVED_CHAPTER_KEY);
+      } catch (_) {}
+    }
+
+    function clearReadingSession() {
+      try {
+        sessionStorage.removeItem(SAVED_COMIC_KEY);
+        sessionStorage.removeItem(SAVED_CHAPTER_KEY);
+      } catch (_) {}
+    }
+
+    function getReadingMap() {
+      try {
+        const raw = localStorage.getItem(READING_MAP_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function setActiveReadingChapter(comicId, chapterId) {
+      if (!comicId || !chapterId) return;
+      try {
+        const map = getReadingMap();
+        map[comicId] = chapterId;
+        localStorage.setItem(READING_MAP_KEY, JSON.stringify(map));
+      } catch (_) {}
+    }
+
+    function getActiveReadingChapterId(comicId) {
+      if (!comicId) return "";
+      const map = getReadingMap();
+      return map[comicId] || "";
+    }
+
     function isSiteUnlocked() {
       try {
         return sessionStorage.getItem(SITE_UNLOCK_KEY) === "1";
@@ -665,12 +804,35 @@
       }
     }
 
+    async function restoreAfterUnlock() {
+      let savedComicId = "";
+      let savedChapterId = "";
+      try {
+        savedComicId = sessionStorage.getItem(SAVED_COMIC_KEY) || "";
+        savedChapterId = sessionStorage.getItem(SAVED_CHAPTER_KEY) || "";
+      } catch (_) {}
+
+      if (savedComicId) {
+        await loadComics({ skipRenderHome: true });
+        const comicExists = state.comics.some(c => c.id === savedComicId);
+        if (comicExists) {
+          await openComicDetail(savedComicId);
+          if (savedChapterId && state.chapters.some(ch => ch.id === savedChapterId)) {
+            openReader(savedChapterId);
+          }
+          return;
+        }
+      }
+
+      await goHome();
+    }
+
     function applyLockState() {
       const overlay = document.getElementById("siteLockOverlay");
       const input = document.getElementById("siteLockInput");
       if (isSiteUnlocked()) {
         if (overlay) overlay.classList.add("hidden");
-        goHome();
+        restoreAfterUnlock();
       } else {
         if (overlay) overlay.classList.remove("hidden");
         if (input) {
@@ -692,7 +854,7 @@
         if (errorEl) errorEl.textContent = "";
         const overlay = document.getElementById("siteLockOverlay");
         if (overlay) overlay.classList.add("hidden");
-        goHome();
+        restoreAfterUnlock();
       } else {
         if (errorEl) {
           errorEl.textContent = "Đáp án chưa đúng. Vui lòng kiểm tra lại chữ hoa và dấu tiếng Việt.";
@@ -919,9 +1081,12 @@
 
     async function goHome() {
       closeAllMenus();
+      clearReadingSession();
       state.view = "home";
       state.currentComic = null;
       state.currentChapter = null;
+      state.chapSearchOpen = false;
+      state.chapSearchQuery = "";
       syncReaderChrome();
       renderHeader();
       await loadComics();
@@ -954,9 +1119,11 @@
       }
     }
 
-    async function loadComics() {
+    async function loadComics(options = {}) {
       const app = document.getElementById("app");
-      app.innerHTML = `<p class="muted">Đang tải danh sách truyện...</p>`;
+      if (!options.skipRenderHome) {
+        app.innerHTML = `<p class="muted">Đang tải danh sách truyện...</p>`;
+      }
 
       const { data, error } = await sb
         .from("comics")
@@ -969,7 +1136,9 @@
       }
 
       state.comics = data || [];
-      renderHome();
+      if (!options.skipRenderHome) {
+        renderHome();
+      }
     }
 
     function renderHome() {
@@ -1008,9 +1177,15 @@
         await loadComics();
         return;
       }
+      const isSameComic = state.currentComic && state.currentComic.id === comicId;
       state.view = "comic";
       state.currentComic = comic;
       state.currentChapter = null;
+      if (!isSameComic) {
+        state.chapSearchOpen = false;
+        state.chapSearchQuery = "";
+      }
+      saveReadingSession(comicId, "");
       syncReaderChrome();
       renderHeader();
 
@@ -1032,44 +1207,157 @@
       renderComicDetail();
     }
 
+    function readFromBeginning() {
+      if (!state.chapters.length) return;
+      openReader(state.chapters[0].id);
+    }
+
+    function continueReadingChapter() {
+      if (!state.currentComic || !state.chapters.length) return;
+      const savedId = getActiveReadingChapterId(state.currentComic.id);
+      if (savedId && state.chapters.some(ch => ch.id === savedId)) {
+        openReader(savedId);
+      }
+    }
+
+    function toggleChapterOrder() {
+      state.reverseChapters = !state.reverseChapters;
+      renderComicDetail();
+    }
+
+    function toggleChapterSearch() {
+      state.chapSearchOpen = !state.chapSearchOpen;
+      if (!state.chapSearchOpen) {
+        state.chapSearchQuery = "";
+      }
+      renderComicDetail();
+      if (state.chapSearchOpen) {
+        setTimeout(() => {
+          const inp = document.getElementById("chapSearchInput");
+          if (inp) inp.focus();
+        }, 20);
+      }
+    }
+
+    function handleChapterSearchInput(val) {
+      state.chapSearchQuery = val || "";
+      renderChapterListOnly();
+    }
+
+    function getDisplayedChapters() {
+      const base = state.reverseChapters ? [...state.chapters].reverse() : [...state.chapters];
+      const norm = normalizeSearchText(state.chapSearchQuery);
+      if (!norm) return base;
+      return base.filter(ch => normalizeSearchText(ch.title).includes(norm));
+    }
+
+    function renderChapterListOnly() {
+      const container = document.getElementById("chapterListContainer");
+      if (!container || !state.currentComic) return;
+
+      const activeChapterId = getActiveReadingChapterId(state.currentComic.id);
+      const list = getDisplayedChapters();
+
+      if (!state.chapters.length) {
+        container.innerHTML = `<p class="muted">Chưa có chap nào. Bấm nút <strong>☰</strong> ở góc trên bên phải để thêm chap.</p>`;
+        return;
+      }
+
+      if (!list.length) {
+        container.innerHTML = `<p class="muted">Không tìm thấy chap khớp với "${escapeHtml(state.chapSearchQuery.trim())}".</p>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="chapter-list">
+          ${list.map((ch, idx) => {
+            const isReading = ch.id === activeChapterId;
+            const menuId = `chapMenu_${idx}`;
+            return `
+              <div class="chapter-item">
+                <div class="chapter-title" onclick="openReader('${ch.id}')">
+                  ${escapeHtml(ch.title)}${isReading ? ` <span class="reading-tag">(Đang đọc)</span>` : ""}
+                </div>
+                <div class="menu-wrap">
+                  <button type="button" class="icon-btn" aria-label="Tùy chọn chap" onclick="toggleMenu(event, '${menuId}')">⋮</button>
+                  <div class="dropdown-menu" id="${menuId}" onclick="event.stopPropagation()">
+                    <button type="button" class="dropdown-item" onclick="closeAllMenus(); openEditChapterModal('${ch.id}')">Sửa</button>
+                    <button type="button" class="dropdown-item danger-text" onclick="closeAllMenus(); openDeleteChapterModal('${ch.id}')">Xóa</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
     function renderComicDetail() {
       const c = state.currentComic;
       const app = document.getElementById("app");
+      const hasChapters = state.chapters.length > 0;
+      const savedReadingId = getActiveReadingChapterId(c.id);
+      const canContinue = hasChapters && savedReadingId && state.chapters.some(ch => ch.id === savedReadingId);
 
       app.innerHTML = `
         <div class="comic-header">
-          ${c.cover_url ? `<img src="${escapeHtml(c.cover_url)}" alt="${escapeHtml(c.title)}" />` : ""}
-          <div style="flex:1; min-width:200px">
+          <div class="comic-top-row">
+            ${c.cover_url ? `<img src="${escapeHtml(c.cover_url)}" alt="${escapeHtml(c.title)}" />` : ""}
+            <div class="comic-side-actions">
+              <button type="button" class="primary read-action-btn" onclick="readFromBeginning()" ${hasChapters ? "" : "disabled"}>Đọc từ đầu</button>
+              <button type="button" class="read-action-btn" onclick="continueReadingChapter()" ${canContinue ? "" : "disabled"}>Đang đọc</button>
+            </div>
+          </div>
+          <div class="comic-meta">
             <h2 style="margin:0 0 8px">${escapeHtml(c.title)}</h2>
             <p class="muted" style="margin:0; white-space:pre-line">${escapeHtml(c.description || "Chưa có mô tả.")}</p>
           </div>
         </div>
 
-        <h3 style="margin:0 0 10px">Các chap (${state.chapters.length})</h3>
-        ${!state.chapters.length
-          ? `<p class="muted">Chưa có chap nào. Bấm nút <strong>☰</strong> ở góc trên bên phải để thêm chap.</p>`
-          : `<div class="chapter-list">
-              ${state.chapters.map((ch, idx) => {
-                const count = Array.isArray(ch.images) ? ch.images.length : 0;
-                const menuId = `chapMenu_${idx}`;
-                return `
-                  <div class="chapter-item">
-                    <div class="chapter-title" onclick="openReader('${ch.id}')">
-                      ${escapeHtml(ch.title)}
-                    </div>
-                    <div class="menu-wrap">
-                      <button type="button" class="icon-btn" aria-label="Tùy chọn chap" onclick="toggleMenu(event, '${menuId}')">⋮</button>
-                      <div class="dropdown-menu" id="${menuId}" onclick="event.stopPropagation()">
-                        <button type="button" class="dropdown-item" onclick="closeAllMenus(); openEditChapterModal('${ch.id}')">Sửa</button>
-                        <button type="button" class="dropdown-item danger-text" onclick="closeAllMenus(); openDeleteChapterModal('${ch.id}')">Xóa</button>
-                      </div>
-                    </div>
-                  </div>
-                `;
-              }).join("")}
-            </div>`
-        }
+        <div class="chapters-toolbar">
+          <h3>Các chap (${state.chapters.length})</h3>
+          <div class="chapters-tools">
+            <button
+              type="button"
+              class="chap-tool-btn ${state.chapSearchOpen ? "active" : ""}"
+              aria-label="Tìm chap"
+              title="Tìm chap"
+              onclick="toggleChapterSearch()"
+            >
+              <svg class="lens-icon" style="width:15px;height:15px" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="chap-tool-btn ${state.reverseChapters ? "active" : ""}"
+              aria-label="Đảo thứ tự chap"
+              title="Đảo thứ tự danh sách chap"
+              onclick="toggleChapterOrder()"
+            >${state.reverseChapters ? "↓ Mới→Cũ" : "↑ Cũ→Mới"}</button>
+          </div>
+        </div>
+
+        <div class="chap-search-box ${state.chapSearchOpen ? "open" : ""}" id="chapSearchBox">
+          <svg class="lens-icon" style="width:15px;height:15px;color:var(--muted);flex-shrink:0" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+          </svg>
+          <input
+            type="search"
+            id="chapSearchInput"
+            placeholder="Tìm tên hoặc số chap..."
+            autocomplete="off"
+            value="${escapeHtml(state.chapSearchQuery)}"
+            oninput="handleChapterSearchInput(this.value)"
+          />
+        </div>
+
+        <div id="chapterListContainer"></div>
       `;
+
+      renderChapterListOnly();
     }
 
     function openReader(chapterId) {
@@ -1083,6 +1371,10 @@
 
       state.view = "reader";
       state.currentChapter = ch;
+      if (state.currentComic) {
+        setActiveReadingChapter(state.currentComic.id, ch.id);
+        saveReadingSession(state.currentComic.id, ch.id);
+      }
       syncReaderChrome();
       renderHeader();
 
