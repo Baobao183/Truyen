@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>Trình Đọc Truyện Cộng Đồng</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -25,6 +26,66 @@
       color: var(--text);
       line-height: 1.5;
     }
+
+    /* Màn hình khóa truy cập */
+    #siteLockOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    #siteLockOverlay.hidden {
+      display: none;
+    }
+    .site-lock-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .site-lock-title {
+      margin: 0 0 8px;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .site-lock-question {
+      margin: 0 0 14px;
+      color: var(--text);
+      font-size: 0.96rem;
+    }
+    .site-lock-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.96rem;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    .site-lock-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .site-lock-submit {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 0.96rem;
+    }
+    .site-lock-error {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: #ff8b8f;
+      min-height: 20px;
+    }
+
     header {
       position: sticky;
       top: 0;
@@ -424,6 +485,23 @@
   </style>
 </head>
 <body>
+  <div id="siteLockOverlay" role="dialog" aria-modal="true" aria-labelledby="siteLockTitle">
+    <form class="site-lock-card" onsubmit="submitSiteLock(event)">
+      <h2 class="site-lock-title" id="siteLockTitle">Xác nhận truy cập</h2>
+      <p class="site-lock-question">Hoàng Sa Trường Sa là của? (viết hoa chữ cái đầu)</p>
+      <input
+        type="text"
+        id="siteLockInput"
+        class="site-lock-input"
+        placeholder="Nhập câu trả lời..."
+        autocomplete="off"
+        required
+      />
+      <button type="submit" class="primary site-lock-submit">Vào đọc</button>
+      <div class="site-lock-error" id="siteLockError"></div>
+    </form>
+  </div>
+
   <header id="mainHeader">
     <div class="brand" onclick="goHome()">Kho Truyện</div>
     <div class="row-actions" id="headerActions">
@@ -458,7 +536,7 @@
     </div>
   </div>
 
-  <main id="app">Đang tải dữ liệu...</main>
+  <main id="app"></main>
 
   <!-- Modal Tạo / Sửa Truyện -->
   <dialog id="comicModal">
@@ -556,6 +634,9 @@
     const SUPABASE_ANON_KEY = "sb_publishable_KSu7Lrl5G-8xWzISGl4rVA_pDGA_dBS";
     const STORAGE_BUCKET = "comics";
 
+    const SITE_UNLOCK_KEY = "kho_truyen_session_unlocked";
+    const SITE_LOCK_ANSWER = "Việt Nam";
+
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let state = {
@@ -575,6 +656,53 @@
     `;
 
     let lastScrollY = window.scrollY;
+
+    function isSiteUnlocked() {
+      try {
+        return sessionStorage.getItem(SITE_UNLOCK_KEY) === "1";
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function applyLockState() {
+      const overlay = document.getElementById("siteLockOverlay");
+      const input = document.getElementById("siteLockInput");
+      if (isSiteUnlocked()) {
+        if (overlay) overlay.classList.add("hidden");
+        goHome();
+      } else {
+        if (overlay) overlay.classList.remove("hidden");
+        if (input) {
+          setTimeout(() => input.focus(), 50);
+        }
+      }
+    }
+
+    function submitSiteLock(event) {
+      event.preventDefault();
+      const input = document.getElementById("siteLockInput");
+      const errorEl = document.getElementById("siteLockError");
+      const typed = (input ? input.value : "").trim();
+
+      if (typed === SITE_LOCK_ANSWER) {
+        try {
+          sessionStorage.setItem(SITE_UNLOCK_KEY, "1");
+        } catch (_) {}
+        if (errorEl) errorEl.textContent = "";
+        const overlay = document.getElementById("siteLockOverlay");
+        if (overlay) overlay.classList.add("hidden");
+        goHome();
+      } else {
+        if (errorEl) {
+          errorEl.textContent = "Đáp án chưa đúng. Vui lòng kiểm tra lại chữ hoa và dấu tiếng Việt.";
+        }
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }
+    }
 
     function normalizeSearchText(str = "") {
       return String(str)
@@ -1239,7 +1367,7 @@
       }
     }
 
-    goHome();
+    applyLockState();
   </script>
 </body>
 </html>
