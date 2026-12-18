@@ -857,7 +857,9 @@
 
       if (savedComicId && savedChapterId) {
         state.view = "reader";
+        state.currentComic = { id: savedComicId };
         syncReaderChrome();
+        renderHeader();
         document.getElementById("app").innerHTML = `<p class="muted" style="padding:24px 14px">Đang mở lại chap...</p>`;
       }
 
