@@ -757,6 +757,24 @@
     `;
 
     let lastScrollY = window.scrollY;
+    let isHandlingPopState = false;
+
+    function pushAppHistory(view, comicId = "", chapterId = "") {
+      if (isHandlingPopState) return;
+      try {
+        const stateObj = { appView: view, comicId, chapterId };
+        const current = history.state;
+        if (
+          current &&
+          current.appView === view &&
+          current.comicId === comicId &&
+          current.chapterId === chapterId
+        ) {
+          return;
+        }
+        history.pushState(stateObj, "", window.location.href);
+      } catch (_) {}
+    }
 
     function saveReadingSession(comicId, chapterId = "") {
       try {
@@ -837,15 +855,29 @@
         savedChapterId = sessionStorage.getItem(SAVED_CHAPTER_KEY) || "";
       } catch (_) {}
 
+      if (savedComicId && savedChapterId) {
+        state.view = "reader";
+        syncReaderChrome();
+        document.getElementById("app").innerHTML = `<p class="muted" style="padding:24px 14px">Đang mở lại chap...</p>`;
+      }
+
       if (savedComicId) {
         await loadComics({ skipRenderHome: true });
         const comicExists = state.comics.some(c => c.id === savedComicId);
         if (comicExists) {
-          await openComicDetail(savedComicId);
-          if (savedChapterId && state.chapters.some(ch => ch.id === savedChapterId)) {
+          const loaded = await openComicDetail(savedComicId, { silent: Boolean(savedChapterId) });
+          if (loaded && savedChapterId && state.chapters.some(ch => ch.id === savedChapterId)) {
             openReader(savedChapterId);
+            return;
           }
-          return;
+          if (loaded) {
+            state.view = "comic";
+            syncReaderChrome();
+            renderHeader();
+            renderComicDetail();
+            pushAppHistory("comic", savedComicId, "");
+            return;
+          }
         }
       }
 
@@ -1032,6 +1064,25 @@
       lastScrollY = currentY;
     }, { passive: true });
 
+    window.addEventListener("popstate", async (event) => {
+      if (!isSiteUnlocked()) return;
+      const st = event.state;
+      isHandlingPopState = true;
+      try {
+        if (state.view === "reader" && state.currentComic) {
+          await openComicDetail(state.currentComic.id);
+        } else if (state.view === "comic") {
+          await goHome();
+        } else if (st && st.appView === "comic" && st.comicId) {
+          await openComicDetail(st.comicId);
+        } else if (st && st.appView === "home") {
+          await goHome();
+        }
+      } finally {
+        isHandlingPopState = false;
+      }
+    });
+
     function closeAllMenus(exceptMenuId = null) {
       document.querySelectorAll(".dropdown-menu.open").forEach(menu => {
         if (menu.id !== exceptMenuId) {
@@ -1115,6 +1166,7 @@
       syncReaderChrome();
       renderHeader();
       await loadComics();
+      pushAppHistory("home");
     }
 
     function renderHeader() {
@@ -1196,16 +1248,16 @@
       `;
     }
 
-    async function openComicDetail(comicId) {
+    async function openComicDetail(comicId, options = {}) {
+      const silent = Boolean(options.silent);
       closeAllMenus();
       closeSearchBar();
       const comic = state.comics.find(c => c.id === comicId);
       if (!comic) {
-        await loadComics();
-        return;
+        if (!silent) await loadComics();
+        return false;
       }
       const isSameComic = state.currentComic && state.currentComic.id === comicId;
-      state.view = "comic";
       state.currentComic = comic;
       state.currentChapter = null;
       if (!isSameComic) {
@@ -1213,11 +1265,14 @@
         state.chapSearchQuery = "";
       }
       saveReadingSession(comicId, "");
-      syncReaderChrome();
-      renderHeader();
 
-      const app = document.getElementById("app");
-      app.innerHTML = `<p class="muted">Đang tải danh sách chap...</p>`;
+      if (!silent) {
+        state.view = "comic";
+        syncReaderChrome();
+        renderHeader();
+        pushAppHistory("comic", comicId, "");
+        document.getElementById("app").innerHTML = `<p class="muted">Đang tải danh sách chap...</p>`;
+      }
 
       const { data, error } = await sb
         .from("chapters")
@@ -1226,12 +1281,20 @@
         .order("created_at", { ascending: true });
 
       if (error) {
-        app.innerHTML = `<p style="color:#ff8b8f">Lỗi tải chap: ${escapeHtml(error.message)}</p>`;
-        return;
+        if (!silent) {
+          state.view = "comic";
+          syncReaderChrome();
+          renderHeader();
+          document.getElementById("app").innerHTML = `<p style="color:#ff8b8f">Lỗi tải chap: ${escapeHtml(error.message)}</p>`;
+        }
+        return false;
       }
 
       state.chapters = data || [];
-      renderComicDetail();
+      if (!silent) {
+        renderComicDetail();
+      }
+      return true;
     }
 
     function readFromBeginning() {
@@ -1404,6 +1467,7 @@
       }
       syncReaderChrome();
       renderHeader();
+      pushAppHistory("reader", state.currentComic ? state.currentComic.id : "", chapterId);
 
       const imgs = Array.isArray(ch.images) ? ch.images : [];
       const app = document.getElementById("app");
