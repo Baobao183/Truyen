@@ -8,35 +8,37 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #0f1117;
-      --panel: #171a24;
-      --panel-2: #1f2433;
-      --text: #eef1f8;
-      --muted: #9aa3b8;
-      --accent: #4f7cff;
-      --accent-hover: #3b66e6;
+      --bg: #0f1422;
+      --panel: #171f33;
+      --panel-2: #212c47;
+      --text: #eef3ff;
+      --muted: #9aa7c4;
+      --accent: #3b74e8;
+      --accent-hover: #2d60c9;
       --danger: #e5484d;
-      --border: #2a3042;
-      --header-bg: rgba(15, 17, 23, 0.92);
-      --search-bg: rgba(15, 17, 23, 0.96);
-      --hero-grad: linear-gradient(135deg, #1a2d6b 0%, #2447a8 55%, #162246 100%);
-      --shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      --border: #2c3857;
+      --topbar-bg: #2b63c9;
+      --topbar-border: #3a75df;
+      --topbar-pill: rgba(255, 255, 255, 0.16);
+      --search-bg: rgba(15, 20, 34, 0.96);
+      --shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
     }
 
     :root[data-theme="light"] {
-      --bg: #f2f5fa;
+      --bg: #f4f7fb;
       --panel: #ffffff;
-      --panel-2: #eaf0fa;
-      --text: #171a24;
-      --muted: #5d6a85;
-      --accent: #2f6fed;
-      --accent-hover: #2158cb;
+      --panel-2: #eef3fa;
+      --text: #1c2434;
+      --muted: #64748b;
+      --accent: #2c64cc;
+      --accent-hover: #2151ad;
       --danger: #d9383e;
-      --border: #d7e0ef;
-      --header-bg: rgba(255, 255, 255, 0.93);
-      --search-bg: rgba(255, 255, 255, 0.97);
-      --hero-grad: linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #1d4ed8 100%);
-      --shadow: 0 8px 22px rgba(27, 56, 122, 0.08);
+      --border: #dce4f0;
+      --topbar-bg: #2c64cc;
+      --topbar-border: #467ee3;
+      --topbar-pill: rgba(255, 255, 255, 0.16);
+      --search-bg: rgba(255, 255, 255, 0.98);
+      --shadow: 0 8px 22px rgba(28, 56, 115, 0.08);
     }
 
     * { box-sizing: border-box; }
@@ -86,30 +88,32 @@
     .site-lock-submit { width: 100%; padding: 10px 12px; font-size: 0.96rem; }
     .site-lock-error { margin-top: 10px; font-size: 0.88rem; color: #e5484d; min-height: 20px; }
 
+    /* Topbar kiểu ảnh mẫu */
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: var(--header-bg);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
+      background: var(--topbar-bg);
+      color: #fff;
+      border-bottom: 1px solid var(--topbar-border);
+      padding: 8px 16px;
       display: flex;
-      flex-wrap: nowrap;
-      gap: 8px;
       align-items: center;
       justify-content: space-between;
-      transition: transform 0.22s ease, opacity 0.22s ease, background 0.18s ease;
+      gap: 12px;
+      transition: transform 0.22s ease, opacity 0.22s ease;
     }
     header.reader-header {
       position: fixed;
       left: 0;
       right: 0;
       padding: 6px 10px;
-      background: var(--header-bg);
-      justify-content: space-between;
+      background: var(--panel);
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
     }
-    header.reader-header .brand { display: none; }
+    header.reader-header .brand,
+    header.reader-header .nav-links { display: none; }
     .reader-chap-title {
       flex: 1;
       min-width: 0;
@@ -122,15 +126,46 @@
       padding-right: 4px;
     }
     header.auto-hidden { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+
     .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       font-weight: 800;
-      font-size: 1.06rem;
+      font-size: 1.05rem;
+      color: #fff;
       cursor: pointer;
       white-space: nowrap;
-      color: var(--accent);
-      letter-spacing: -0.01em;
+      flex-shrink: 0;
     }
-    .row-actions { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; flex-shrink: 0; }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.9);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .nav-btn:hover, .nav-btn.active {
+      background: var(--topbar-pill);
+      color: #fff;
+    }
+
+    .row-actions { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; flex-shrink: 0; }
     button, input, textarea, select { font: inherit; color: var(--text); }
     button, select {
       background: var(--panel-2);
@@ -147,55 +182,73 @@
       border-color: rgba(229, 72, 77, 0.45);
       color: var(--danger);
     }
-    button.danger:hover { background: rgba(229, 72, 77, 0.24); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .theme-toggle-btn {
-      width: 34px;
-      height: 34px;
+    .header-search-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+      padding: 5px 12px;
+      color: #fff;
+      font-size: 0.83rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .header-search-pill:hover { background: rgba(255, 255, 255, 0.24); }
+
+    .topbar-divider {
+      width: 1px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.28);
+      flex-shrink: 0;
+    }
+
+    .theme-toggle-btn, .upload-circle-btn {
+      width: 32px;
+      height: 32px;
       padding: 0;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      line-height: 1;
       flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      color: #fff;
     }
-    .theme-toggle-btn svg {
-      width: 17px;
-      height: 17px;
+    .theme-toggle-btn:hover, .upload-circle-btn:hover { background: rgba(255, 255, 255, 0.26); }
+    .theme-toggle-btn svg, .lens-icon {
+      width: 16px;
+      height: 16px;
       stroke: currentColor;
       fill: none;
-      stroke-width: 2;
+      stroke-width: 2.2;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
 
-    .lens-icon {
-      width: 18px;
-      height: 18px;
-      display: block;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2.3;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    header.reader-header .theme-toggle-btn,
+    header.reader-header button {
+      background: var(--panel-2);
+      border-color: var(--border);
+      color: var(--text);
     }
-    .search-toggle-btn { padding: 7px 9px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
-    .search-toggle-btn.active { border-color: var(--accent); background: rgba(47, 111, 237, 0.15); color: var(--accent); }
 
     .search-bar-wrap {
       display: none;
       position: sticky;
-      top: 55px;
+      top: 49px;
       z-index: 19;
       background: var(--search-bg);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 8px 14px;
+      padding: 8px 16px;
     }
     .search-bar-wrap.open { display: block; }
-    .search-inner { max-width: 980px; margin: 0 auto; position: relative; }
+    .search-inner { max-width: 1160px; margin: 0 auto; position: relative; }
     .search-input-box {
       display: flex;
       align-items: center;
@@ -206,8 +259,7 @@
       padding: 6px 12px;
     }
     .search-input-box input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; padding: 3px 2px; font-size: 0.95rem; }
-    .search-clear-btn { background: transparent; border: none; color: var(--muted); padding: 2px 6px; font-size: 1rem; line-height: 1; }
-    .search-clear-btn:hover { color: var(--text); background: transparent; }
+    .search-clear-btn { background: transparent; border: none; color: var(--muted); padding: 2px 6px; font-size: 1rem; }
 
     .search-results {
       display: none;
@@ -215,7 +267,7 @@
       left: 0;
       right: 0;
       top: calc(100% + 6px);
-      max-height: 62vh;
+      max-height: 60vh;
       overflow-y: auto;
       background: var(--panel);
       border: 1px solid var(--border);
@@ -227,194 +279,197 @@
     .search-result-item {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 8px 10px;
+      gap: 10px;
+      padding: 8px 12px;
       cursor: pointer;
       border-bottom: 1px solid var(--border);
     }
-    .search-result-item:last-child { border-bottom: none; }
     .search-result-item:hover { background: var(--panel-2); }
-    .search-result-thumb { width: 44px; height: 60px; object-fit: cover; border-radius: 6px; background: var(--panel-2); flex-shrink: 0; }
-    .search-result-title { font-weight: 600; font-size: 0.94rem; word-break: break-word; }
-    .search-result-sub { font-size: 0.78rem; color: var(--muted); }
-    .search-empty { padding: 14px 12px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+    .search-result-thumb { width: 42px; height: 56px; object-fit: cover; border-radius: 6px; background: var(--panel-2); flex-shrink: 0; }
+    .search-empty { padding: 14px; text-align: center; color: var(--muted); }
 
-    .mini-btn { padding: 5px 8px; font-size: 0.8rem; line-height: 1.2; border-radius: 7px; background: var(--panel-2); white-space: nowrap; }
-
-    .menu-wrap { position: relative; display: inline-flex; align-items: center; }
-    .icon-btn { padding: 6px 10px; font-size: 1.15rem; line-height: 1.1; min-width: 36px; display: inline-flex; align-items: center; justify-content: center; }
-    .dropdown-menu {
-      display: none;
-      position: absolute;
-      right: 0;
-      top: calc(100% + 6px);
-      min-width: 165px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px;
-      box-shadow: var(--shadow);
-      z-index: 40;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .dropdown-menu.open { display: flex; }
-    .dropdown-item { width: 100%; text-align: left; background: transparent; border: none; border-radius: 7px; padding: 8px 10px; font-size: 0.92rem; }
-    .dropdown-item:hover { background: var(--panel-2); }
-    .dropdown-item.danger-text { color: var(--danger); }
-
-    main { max-width: 980px; margin: 0 auto; padding: 16px 14px 64px; }
+    main { max-width: 1160px; margin: 0 auto; padding: 18px 16px 64px; }
     main.reader-main { max-width: 100%; padding: 0 0 36px; }
 
+    /* Banner phong cảnh giống ảnh mẫu */
     .hero-banner {
       position: relative;
       border-radius: 16px;
       overflow: hidden;
-      background: var(--hero-grad);
+      min-height: 230px;
+      background:
+        radial-gradient(circle at 72% 28%, rgba(255, 255, 255, 0.72), transparent 36%),
+        linear-gradient(180deg, #5698e6 0%, #98c8f4 46%, #3f7ec0 58%, #1d4e89 100%);
       color: #fff;
-      padding: 22px 20px;
-      margin-bottom: 18px;
+      padding: 28px 34px;
+      margin-bottom: 22px;
       box-shadow: var(--shadow);
       display: flex;
-      gap: 16px;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .hero-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--hero-cover, none) center/cover no-repeat;
+      opacity: 0.25;
+      mix-blend-mode: soft-light;
+      pointer-events: none;
     }
     .hero-banner::after {
       content: "";
       position: absolute;
       inset: 0;
-      background: var(--hero-cover, none) center/cover no-repeat;
-      opacity: 0.22;
+      background: linear-gradient(90deg, rgba(16, 36, 74, 0.76) 0%, rgba(16, 36, 74, 0.35) 55%, rgba(16, 36, 74, 0.12) 100%);
       pointer-events: none;
     }
-    .hero-content { position: relative; z-index: 1; max-width: 560px; }
-    .hero-eyebrow {
-      display: inline-block;
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      background: rgba(255, 255, 255, 0.18);
-      padding: 3px 9px;
-      border-radius: 999px;
+    .hero-content { position: relative; z-index: 1; max-width: 500px; }
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.92);
       margin-bottom: 8px;
     }
-    .hero-title { margin: 0 0 6px; font-size: 1.35rem; font-weight: 800; line-height: 1.25; }
-    .hero-desc { margin: 0 0 12px; font-size: 0.9rem; color: rgba(255, 255, 255, 0.92); }
-    .hero-actions { position: relative; z-index: 1; display: flex; gap: 8px; flex-wrap: wrap; }
-    .hero-btn-light {
-      background: #fff;
-      color: #1d4ed8;
-      border: none;
-      font-weight: 700;
-      padding: 8px 14px;
-      border-radius: 9px;
+    .hero-kicker::before {
+      content: "";
+      width: 22px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 2px;
     }
-
-    .home-top {
+    .hero-title { margin: 0 0 6px; font-size: clamp(1.7rem, 3.4vw, 2.5rem); font-weight: 800; line-height: 1.15; }
+    .hero-desc { margin: 0 0 16px; font-size: 0.95rem; color: rgba(255, 255, 255, 0.92); }
+    .hero-cta {
+      background: #fff;
+      color: #1e40af;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hero-dots {
+      position: relative;
+      z-index: 1;
       display: flex;
-      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 18px;
+    }
+    .hero-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.45);
+      border: none;
+      padding: 0;
+    }
+    .hero-dot.active { width: 18px; background: #fff; }
+
+    .section-head {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 12px;
+      margin: 22px 0 12px;
     }
-    .section-heading { margin: 22px 0 10px; font-size: 1.05rem; font-weight: 700; }
-    .type-tabs {
-      display: flex;
-      flex-wrap: nowrap;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
+    .section-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
-    .type-tabs::-webkit-scrollbar { display: none; }
-    .type-tab {
-      padding: 6px 11px;
-      font-size: 0.8rem;
-      line-height: 1.2;
-      white-space: nowrap;
+    .section-title::before {
+      content: "";
+      width: 4px;
+      height: 18px;
       border-radius: 999px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .type-tab.active {
       background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
+    }
+    .section-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      background: transparent;
+      border: none;
+      padding: 2px 4px;
       font-weight: 600;
     }
 
-    .featured-rail {
-      display: flex;
+    /* Lưới 5 thẻ ngang giống ảnh mẫu */
+    .featured-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      scrollbar-width: thin;
+    }
+    @media (min-width: 900px) {
+      .featured-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
     }
     .featured-card {
-      flex: 0 0 144px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      position: relative;
+      aspect-ratio: 3 / 4;
+      border-radius: 14px;
       overflow: hidden;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
       cursor: pointer;
     }
-    .featured-card:hover { border-color: var(--accent); }
-
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    @media (min-width: 640px) {
-      .grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .card:hover { border-color: var(--accent); }
-    .cover-wrap { position: relative; width: 100%; aspect-ratio: 3 / 4; background: var(--panel-2); }
-    .cover { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .cover-badge {
+    .featured-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .featured-card::after {
+      content: "";
       position: absolute;
-      top: 7px;
-      left: 7px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      background: rgba(15, 17, 23, 0.78);
-      color: #fff;
-      backdrop-filter: blur(4px);
+      inset: 0;
+      background: linear-gradient(180deg, rgba(10, 18, 35, 0.05) 35%, rgba(10, 18, 35, 0.88) 100%);
+      pointer-events: none;
     }
-    .card-body { padding: 9px 10px; }
-    .card-title { font-weight: 650; font-size: 0.94rem; margin: 0 0 4px; word-break: break-word; }
-    .muted { color: var(--muted); font-size: 0.85rem; }
+    .featured-overlay {
+      position: relative;
+      z-index: 1;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 12px;
+      color: #fff;
+    }
+    .featured-title { font-weight: 700; font-size: 0.94rem; line-height: 1.25; margin-bottom: 4px; }
+    .featured-meta { font-size: 0.74rem; color: rgba(255, 255, 255, 0.82); }
 
+    /* Danh sách cập nhật hàng ngang */
     .recent-list { display: flex; flex-direction: column; gap: 10px; }
     .recent-item {
       display: flex;
-      gap: 12px;
       align-items: center;
+      gap: 14px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 9px 11px;
+      padding: 10px 14px;
       cursor: pointer;
     }
     .recent-item:hover { border-color: var(--accent); }
-    .recent-thumb { width: 52px; height: 70px; object-fit: cover; border-radius: 8px; background: var(--panel-2); flex-shrink: 0; }
-    .recent-meta { min-width: 0; flex: 1; }
-    .recent-title { font-weight: 700; font-size: 0.96rem; margin-bottom: 2px; }
-    .recent-desc { font-size: 0.84rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .recent-thumb { width: 92px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--panel-2); flex-shrink: 0; }
+    .recent-body { min-width: 0; flex: 1; }
+    .recent-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .recent-title { font-weight: 700; font-size: 0.96rem; }
+    .type-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(44, 100, 204, 0.14);
+      color: var(--accent);
+    }
+    .recent-desc { font-size: 0.84rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .recent-side { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
 
+    /* Chi tiết truyện & danh sách chap */
     .comic-header {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -426,171 +481,74 @@
       margin-bottom: 18px;
     }
     .comic-top-row { display: flex; gap: 14px; align-items: flex-start; width: 100%; }
-    .comic-header img {
-      width: 120px;
-      aspect-ratio: 3 / 4;
-      object-fit: cover;
-      border-radius: 8px;
-      background: var(--panel-2);
-      flex-shrink: 0;
-    }
-    .comic-side-actions {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      align-self: center;
-    }
+    .comic-header img { width: 120px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; background: var(--panel-2); flex-shrink: 0; }
+    .comic-side-actions { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-self: center; }
     .read-action-btn { width: 100%; max-width: 220px; padding: 9px 12px; font-size: 0.9rem; border-radius: 9px; text-align: center; }
-    .comic-format-line {
-      width: 100%;
-      max-width: 220px;
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin-top: 24px;
-      padding: 2px 2px;
-    }
-    .comic-format-line strong { color: var(--text); font-weight: 600; }
+    .comic-format-line { width: 100%; max-width: 220px; font-size: 0.84rem; color: var(--muted); margin-top: 18px; }
     .comic-meta { width: 100%; min-width: 0; }
 
     .chapters-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
-    .chapters-toolbar h3 { margin: 0; }
     .chapters-tools { display: inline-flex; align-items: center; gap: 6px; }
-    .chap-tool-btn {
-      padding: 5px 8px;
-      font-size: 0.8rem;
-      line-height: 1.1;
-      border-radius: 7px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .chap-tool-btn.active { border-color: var(--accent); background: rgba(47, 111, 237, 0.15); color: var(--accent); }
-    .chap-search-box {
-      display: none;
-      margin-bottom: 10px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 5px 10px;
-      align-items: center;
-      gap: 8px;
-    }
+    .chap-tool-btn { padding: 5px 8px; font-size: 0.8rem; border-radius: 7px; background: var(--panel); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; }
+    .chapters-tools .chap-tool-btn[aria-label="Tìm chap"] { width: 32px; height: 32px; padding: 0; border-radius: 999px; }
+    .chap-tool-btn.active { border-color: var(--accent); color: var(--accent); }
+    .chap-search-box { display: none; margin-bottom: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 5px 10px; align-items: center; gap: 8px; }
     .chap-search-box.open { display: flex; }
-    .chap-search-box input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; font-size: 0.9rem; padding: 3px 2px; }
+    .chap-search-box input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; }
 
     .chapter-list { display: flex; flex-direction: column; gap: 8px; }
-    .chapter-item {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px 10px 14px;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .chapter-item { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 10px 14px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
     .chapter-title { font-weight: 600; cursor: pointer; flex: 1; min-width: 0; padding: 4px 0; word-break: break-word; }
-    .chapter-title:hover { color: var(--accent); }
-    .reading-tag { color: var(--accent); font-weight: 600; font-size: 0.84rem; margin-left: 4px; white-space: nowrap; }
+    .reading-tag { color: var(--accent); font-weight: 600; font-size: 0.84rem; margin-left: 4px; }
 
-    .reader-pages { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 0; }
+    .menu-wrap { position: relative; display: inline-flex; align-items: center; }
+    .icon-btn { padding: 6px 10px; font-size: 1.1rem; line-height: 1.1; min-width: 36px; }
+    .dropdown-menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); min-width: 165px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: var(--shadow); z-index: 40; flex-direction: column; gap: 4px; }
+    .dropdown-menu.open { display: flex; }
+    .dropdown-item { width: 100%; text-align: left; background: transparent; border: none; border-radius: 7px; padding: 8px 10px; }
+    .dropdown-item:hover { background: var(--panel-2); }
+    .dropdown-item.danger-text { color: var(--danger); }
+
+    /* Trình đọc */
+    .reader-pages { display: flex; flex-direction: column; align-items: center; }
     .reader-pages.padded { padding: 0 10px; }
-    .reader-pages img { width: 100%; max-width: 820px; height: auto; display: block; image-rendering: high-quality; }
-
-    .reader-text-wrap {
-      max-width: min(74ch, calc(100% - 20px));
-      margin: 44px auto 0;
-      padding: 24px 18px 28px;
-      border-radius: 12px;
-      transition: background 0.18s ease, color 0.18s ease;
-    }
+    .reader-pages img { width: 100%; max-width: 820px; height: auto; display: block; }
+    .reader-text-wrap { max-width: min(74ch, calc(100% - 20px)); margin: 44px auto 0; padding: 24px 18px 28px; border-radius: 12px; }
     .reader-text-wrap.theme-dark { background: #141720; color: #eef1f8; }
     .reader-text-wrap.theme-sepia { background: #f3ead8; color: #2d2418; }
     .reader-text-wrap.theme-light { background: #ffffff; color: #171a22; }
-    .reader-text-title { margin: 0 0 18px; font-size: 1.25rem; font-weight: 700; line-height: 1.35; }
-    .reader-text-body { margin: 0; white-space: normal; word-break: break-word; font-family: inherit; }
+    .reader-text-title { margin: 0 0 18px; font-size: 1.25rem; font-weight: 700; }
     .reader-text-body .novel-para { margin: 0 0 1.05em; }
-    .reader-text-body .novel-para:last-child { margin-bottom: 0; }
 
-    .reader-nav-footer { max-width: 820px; margin: 16px auto 0; padding: 0 12px; display: flex; gap: 10px; justify-content: space-between; }
+    body.novel-reading.novel-theme-dark { background: #0f1117; color: #eef1f8; }
+    body.novel-reading.novel-theme-dark header.reader-header { background: rgba(20, 23, 32, 0.94); border-bottom-color: #2a3042; }
+    body.novel-reading.novel-theme-sepia { background: #e6d8be; color: #2d2418; }
+    body.novel-reading.novel-theme-sepia header.reader-header { background: rgba(243, 234, 216, 0.95); border-bottom-color: #d3c3a3; }
+    body.novel-reading.novel-theme-light { background: #eef2f7; color: #171a22; }
+    body.novel-reading.novel-theme-light header.reader-header { background: rgba(255, 255, 255, 0.95); border-bottom-color: #d7e0ef; }
+
+    .reader-nav-footer { max-width: 820px; margin: 16px auto 0; padding: 0 12px; display: flex; gap: 10px; }
     .reader-nav-footer button { flex: 1; padding: 10px 12px; font-weight: 600; }
+    .mini-btn { padding: 5px 8px; font-size: 0.8rem; border-radius: 7px; }
 
-    dialog {
-      width: min(520px, calc(100% - 24px));
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-    }
+    dialog { width: min(520px, calc(100% - 24px)); background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
     dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
-    dialog.chapter-novel-dialog {
-      width: min(860px, calc(100% - 24px));
-      max-height: calc(100dvh - 24px);
-      overflow-y: auto;
-    }
-    dialog.chapter-novel-dialog.fullscreen {
-      width: 100vw;
-      max-width: 100vw;
-      height: 100dvh;
-      max-height: 100dvh;
-      margin: 0;
-      border-radius: 0;
-      border: none;
-      display: flex;
-      flex-direction: column;
-    }
-    dialog.chapter-novel-dialog.fullscreen > form {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      min-height: 0;
-    }
-    dialog.chapter-novel-dialog.fullscreen #chapterContentField {
-      display: flex !important;
-      flex-direction: column;
-      flex: 1;
-      min-height: 0;
-    }
-    dialog.chapter-novel-dialog.fullscreen .field textarea.chapter-content-area {
-      flex: 1;
-      min-height: 0;
-      height: 100%;
-    }
-    .modal-head-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .expand-btn { padding: 5px 9px; font-size: 0.8rem; line-height: 1.2; white-space: nowrap; }
+    dialog.chapter-novel-dialog { width: min(860px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
+    dialog.chapter-novel-dialog.fullscreen { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: none; display: flex; flex-direction: column; }
+    dialog.chapter-novel-dialog.fullscreen > form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    dialog.chapter-novel-dialog.fullscreen #chapterContentField { display: flex !important; flex-direction: column; flex: 1; min-height: 0; }
+    dialog.chapter-novel-dialog.fullscreen .field textarea.chapter-content-area { flex: 1; min-height: 0; height: 100%; }
+    .modal-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .expand-btn { padding: 5px 9px; font-size: 0.8rem; }
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 0.9rem; margin-bottom: 5px; color: var(--muted); }
-    .field input, .field textarea, .field select {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 11px;
-    }
+    .field input, .field textarea, .field select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
     .field textarea { min-height: 76px; resize: vertical; }
     .field textarea.chapter-content-area { min-height: clamp(240px, 56dvh, 620px); line-height: 1.65; }
     .editor-counter { margin-top: 6px; font-size: 0.8rem; color: var(--muted); text-align: right; }
-    .locked-type-pill {
-      display: inline-block;
-      padding: 7px 11px;
-      border-radius: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 0.92rem;
-    }
+    .locked-type-pill { display: inline-block; padding: 7px 11px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); font-size: 0.92rem; }
     .status-bar { margin-top: 8px; font-size: 0.9rem; color: var(--accent); min-height: 20px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
   </style>
 </head>
 <body>
@@ -605,17 +563,21 @@
   </div>
 
   <header id="mainHeader">
-    <div class="brand" onclick="goHome()">Kho Truyện</div>
-    <div class="row-actions" id="headerActions">
-      <button type="button" class="theme-toggle-btn" id="headerThemeBtn" aria-label="Đổi giao diện sáng tối" onclick="toggleUiTheme()"></button>
-      <button type="button" class="search-toggle-btn" id="searchToggleBtn" aria-label="Tìm kiếm truyện" onclick="toggleSearchBar(event)">
-        <svg class="lens-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="7"></circle>
-          <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
-        </svg>
-      </button>
-      <button type="button" class="primary" onclick="openCreateComicModal()">+ Đăng truyện</button>
+    <div class="brand" onclick="goHome()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+        <path d="M2 6.5A2.5 2.5 0 0 1 4.5 4H11v16H4.5A2.5 2.5 0 0 1 2 17.5v-11z"></path>
+        <path d="M22 6.5A2.5 2.5 0 0 0 19.5 4H13v16h6.5A2.5 2.5 0 0 0 22 17.5v-11z"></path>
+      </svg>
+      <span>Kho Truyện</span>
     </div>
+
+    <nav class="nav-links" id="headerNav" aria-label="Điều hướng chính">
+      <button type="button" class="nav-btn active" data-filter="all" onclick="setHomeFilter('all')">Trang chủ</button>
+      <button type="button" class="nav-btn" data-filter="novel" onclick="setHomeFilter('novel')">Truyện chữ</button>
+      <button type="button" class="nav-btn" data-filter="comic" onclick="setHomeFilter('comic')">Truyện tranh</button>
+    </nav>
+
+    <div class="row-actions" id="headerActions"></div>
   </header>
 
   <div class="search-bar-wrap" id="searchBarWrap" onclick="event.stopPropagation()">
@@ -749,49 +711,24 @@
     const READER_THEME_KEY = "kho_truyen_reader_theme";
     const UI_THEME_KEY = "kho_truyen_ui_theme";
 
-    const SUN_SVG = `
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="4"></circle>
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-      </svg>
-    `;
-    const MOON_SVG = `
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-      </svg>
-    `;
+    const SUN_SVG = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`;
+    const MOON_SVG = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+    const PLUS_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
+    const SEARCH_LENS_SVG = `<svg class="lens-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="16.65" y1="16.65" x2="21" y2="21"></line></svg>`;
 
     function getUiTheme() {
-      try {
-        const saved = localStorage.getItem(UI_THEME_KEY);
-        return saved === "dark" ? "dark" : "light";
-      } catch (_) { return "light"; }
+      try { return localStorage.getItem(UI_THEME_KEY) === "dark" ? "dark" : "light"; } catch (_) { return "light"; }
     }
-
-    function applyUiTheme(theme) {
-      document.documentElement.setAttribute("data-theme", theme);
-    }
-
+    function applyUiTheme(theme) { document.documentElement.setAttribute("data-theme", theme); }
     function toggleUiTheme() {
       const next = getUiTheme() === "light" ? "dark" : "light";
       try { localStorage.setItem(UI_THEME_KEY, next); } catch (_) {}
       applyUiTheme(next);
       renderHeader();
     }
-
-    function getUiThemeButtonHtml() {
-      const isLight = getUiTheme() === "light";
-      const label = isLight ? "Chuyển sang giao diện tối" : "Chuyển sang giao diện sáng";
-      return `
-        <button type="button" class="theme-toggle-btn" onclick="toggleUiTheme()" title="${label}" aria-label="${label}">
-          ${isLight ? SUN_SVG : MOON_SVG}
-        </button>
-      `;
-    }
-
     applyUiTheme(getUiTheme());
 
-    const TYPE_LABELS = { comic: "Truyện tranh", novel: "Tiểu thuyết" };
+    const TYPE_LABELS = { comic: "Truyện tranh", novel: "Truyện chữ" };
     function normalizeType(type) { return type === "novel" ? "novel" : "comic"; }
     function isTextFormat(type) { return normalizeType(type) === "novel"; }
 
@@ -800,6 +737,7 @@
     let state = {
       view: "home",
       filterType: "all",
+      heroIndex: 0,
       comics: [],
       currentComic: null,
       chapters: [],
@@ -809,13 +747,6 @@
       chapSearchOpen: false,
       chapSearchQuery: ""
     };
-
-    const SEARCH_LENS_SVG = `
-      <svg class="lens-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"></circle>
-        <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
-      </svg>
-    `;
 
     let lastScrollY = window.scrollY;
     let isHandlingPopState = false;
@@ -863,15 +794,8 @@
       } catch (_) {}
     }
 
-    function getActiveReadingChapterId(comicId) {
-      if (!comicId) return "";
-      return getReadingMap()[comicId] || "";
-    }
-
-    function isReaderPadded() {
-      try { return localStorage.getItem(READER_PAD_KEY) === "1"; } catch (_) { return false; }
-    }
-
+    function getActiveReadingChapterId(comicId) { return comicId ? (getReadingMap()[comicId] || "") : ""; }
+    function isReaderPadded() { try { return localStorage.getItem(READER_PAD_KEY) === "1"; } catch (_) { return false; } }
     function toggleReaderPadding() {
       const next = !isReaderPadded();
       try { localStorage.setItem(READER_PAD_KEY, next ? "1" : "0"); } catch (_) {}
@@ -879,49 +803,47 @@
       if (pages) pages.classList.toggle("padded", next);
       renderHeader();
     }
-
     function getReaderFontSize() {
       try {
         const n = parseInt(localStorage.getItem(READER_FONT_SIZE_KEY) || "18", 10);
         return Number.isFinite(n) ? Math.min(30, Math.max(14, n)) : 18;
       } catch (_) { return 18; }
     }
-
     function adjustReaderFontSize(delta) {
       const next = Math.min(30, Math.max(14, getReaderFontSize() + delta));
       try { localStorage.setItem(READER_FONT_SIZE_KEY, String(next)); } catch (_) {}
       const bodyEl = document.getElementById("readerTextBody");
       if (bodyEl) bodyEl.style.fontSize = `${next}px`;
     }
-
     function getReaderTheme() {
       try {
         const t = localStorage.getItem(READER_THEME_KEY);
         return (t === "sepia" || t === "light") ? t : "dark";
       } catch (_) { return "dark"; }
     }
-
+    function syncNovelBodyTheme() {
+      const isNovelReader = state.view === "reader" && state.currentComic && isTextFormat(state.currentComic.type);
+      document.body.classList.toggle("novel-reading", isNovelReader);
+      document.body.classList.remove("novel-theme-dark", "novel-theme-sepia", "novel-theme-light");
+      if (isNovelReader) document.body.classList.add(`novel-theme-${getReaderTheme()}`);
+    }
     function cycleReaderTheme() {
       const order = ["dark", "sepia", "light"];
       const next = order[(order.indexOf(getReaderTheme()) + 1) % order.length];
       try { localStorage.setItem(READER_THEME_KEY, next); } catch (_) {}
       const wrap = document.getElementById("readerTextWrap");
       if (wrap) wrap.className = `reader-text-wrap theme-${next}`;
+      syncNovelBodyTheme();
       renderHeader();
     }
 
-    function isSiteUnlocked() {
-      try { return sessionStorage.getItem(SITE_UNLOCK_KEY) === "1"; } catch (_) { return false; }
-    }
-
+    function isSiteUnlocked() { try { return sessionStorage.getItem(SITE_UNLOCK_KEY) === "1"; } catch (_) { return false; } }
     async function restoreAfterUnlock() {
-      let savedComicId = "";
-      let savedChapterId = "";
+      let savedComicId = "", savedChapterId = "";
       try {
         savedComicId = sessionStorage.getItem(SAVED_COMIC_KEY) || "";
         savedChapterId = sessionStorage.getItem(SAVED_CHAPTER_KEY) || "";
       } catch (_) {}
-
       if (savedComicId && savedChapterId) {
         state.view = "reader";
         state.currentComic = { id: savedComicId, type: "comic" };
@@ -929,136 +851,82 @@
         renderHeader();
         document.getElementById("app").innerHTML = `<p class="muted" style="padding:24px 14px">Đang mở lại chap...</p>`;
       }
-
       if (savedComicId) {
         await loadComics({ skipRenderHome: true });
-        const comicExists = state.comics.some(c => c.id === savedComicId);
-        if (comicExists) {
+        if (state.comics.some(c => c.id === savedComicId)) {
           const loaded = await openComicDetail(savedComicId, { silent: Boolean(savedChapterId) });
-          if (loaded && savedChapterId && state.chapters.some(ch => ch.id === savedChapterId)) {
-            openReader(savedChapterId);
-            return;
-          }
-          if (loaded) {
-            state.view = "comic";
-            syncReaderChrome();
-            renderHeader();
-            renderComicDetail();
-            pushAppHistory("comic", savedComicId, "");
-            return;
-          }
+          if (loaded && savedChapterId && state.chapters.some(ch => ch.id === savedChapterId)) { openReader(savedChapterId); return; }
+          if (loaded) { state.view = "comic"; syncReaderChrome(); renderHeader(); renderComicDetail(); pushAppHistory("comic", savedComicId, ""); return; }
         }
       }
       await goHome();
     }
-
     function applyLockState() {
       const overlay = document.getElementById("siteLockOverlay");
       const input = document.getElementById("siteLockInput");
-      if (isSiteUnlocked()) {
-        if (overlay) overlay.classList.add("hidden");
-        restoreAfterUnlock();
-      } else {
-        if (overlay) overlay.classList.remove("hidden");
-        if (input) setTimeout(() => input.focus(), 50);
-      }
+      if (isSiteUnlocked()) { overlay.classList.add("hidden"); restoreAfterUnlock(); }
+      else { overlay.classList.remove("hidden"); setTimeout(() => input.focus(), 50); }
     }
-
-    function submitSiteLock(event) {
-      event.preventDefault();
+    function submitSiteLock(e) {
+      e.preventDefault();
       const input = document.getElementById("siteLockInput");
       const errorEl = document.getElementById("siteLockError");
-      const typed = (input ? input.value : "").trim();
-      if (typed === SITE_LOCK_ANSWER) {
+      if (input.value.trim() === SITE_LOCK_ANSWER) {
         try { sessionStorage.setItem(SITE_UNLOCK_KEY, "1"); } catch (_) {}
-        if (errorEl) errorEl.textContent = "";
+        errorEl.textContent = "";
         document.getElementById("siteLockOverlay").classList.add("hidden");
         restoreAfterUnlock();
       } else {
-        if (errorEl) errorEl.textContent = "Đáp án chưa đúng. Vui lòng kiểm tra lại chữ hoa và dấu tiếng Việt.";
-        if (input) { input.focus(); input.select(); }
+        errorEl.textContent = "Đáp án chưa đúng. Vui lòng kiểm tra lại chữ hoa và dấu tiếng Việt.";
+        input.focus(); input.select();
       }
     }
 
     function normalizeSearchText(str = "") {
-      return String(str)
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/đ/g, "d")
-        .replace(/Đ/g, "D")
-        .toLowerCase()
-        .trim();
+      return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().trim();
     }
-
     function closeSearchBar() {
       state.searchOpen = false;
-      const wrap = document.getElementById("searchBarWrap");
-      const input = document.getElementById("searchInput");
-      const clearBtn = document.getElementById("searchClearBtn");
-      const results = document.getElementById("searchResults");
-      const toggleBtn = document.getElementById("searchToggleBtn");
-      if (input) input.value = "";
-      if (clearBtn) clearBtn.style.display = "none";
-      if (wrap) wrap.classList.remove("open");
-      if (results) { results.classList.remove("open"); results.innerHTML = ""; }
-      if (toggleBtn) toggleBtn.classList.remove("active");
+      document.getElementById("searchBarWrap").classList.remove("open");
+      document.getElementById("searchResults").classList.remove("open");
+      document.getElementById("searchInput").value = "";
+      document.getElementById("searchClearBtn").style.display = "none";
     }
-
-    function toggleSearchBar(event) {
-      if (event) event.stopPropagation();
+    function toggleSearchBar(e) {
+      if (e) e.stopPropagation();
       if (state.view !== "home") return;
       if (state.searchOpen) { closeSearchBar(); return; }
       state.searchOpen = true;
       document.getElementById("searchBarWrap").classList.add("open");
-      document.getElementById("searchToggleBtn").classList.add("active");
       const input = document.getElementById("searchInput");
       input.focus();
       handleSearchInput();
     }
-
     function clearSearchInput() {
       const input = document.getElementById("searchInput");
-      input.value = "";
-      input.focus();
+      input.value = ""; input.focus();
       document.getElementById("searchClearBtn").style.display = "none";
-      const results = document.getElementById("searchResults");
-      results.classList.remove("open");
-      results.innerHTML = "";
+      document.getElementById("searchResults").classList.remove("open");
     }
-
     function handleSearchInput() {
       if (state.view !== "home" || !state.searchOpen) return;
-      const input = document.getElementById("searchInput");
+      const raw = document.getElementById("searchInput").value;
+      const norm = normalizeSearchText(raw);
       const resultsEl = document.getElementById("searchResults");
-      const rawQuery = input.value;
-      const normQuery = normalizeSearchText(rawQuery);
-      document.getElementById("searchClearBtn").style.display = rawQuery.length > 0 ? "inline-flex" : "none";
-      if (!normQuery) { resultsEl.classList.remove("open"); resultsEl.innerHTML = ""; return; }
-
-      const matches = state.comics.filter(c => normalizeSearchText(c.title).includes(normQuery));
-      if (!matches.length) {
-        resultsEl.innerHTML = `<div class="search-empty">Không tìm thấy tác phẩm khớp với "${escapeHtml(rawQuery.trim())}".</div>`;
-        resultsEl.classList.add("open");
-        return;
-      }
-      resultsEl.innerHTML = matches.map(c => `
-        <div class="search-result-item" onclick="selectComicFromSearch('${c.id}')">
-          ${c.cover_url
-            ? `<img class="search-result-thumb" src="${escapeHtml(c.cover_url)}" alt="${escapeHtml(c.title)}" loading="lazy" />`
-            : `<div class="search-result-thumb" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.7rem">No img</div>`
-          }
-          <div>
-            <div class="search-result-title">${escapeHtml(c.title)}</div>
-            <div class="search-result-sub">Dạng: ${escapeHtml(TYPE_LABELS[normalizeType(c.type)])}</div>
-          </div>
-        </div>
-      `).join("");
+      document.getElementById("searchClearBtn").style.display = raw.length ? "inline-flex" : "none";
+      if (!norm) { resultsEl.classList.remove("open"); return; }
+      const matches = state.comics.filter(c => normalizeSearchText(c.title).includes(norm));
+      resultsEl.innerHTML = matches.length
+        ? matches.map(c => `
+            <div class="search-result-item" onclick="closeSearchBar(); openComicDetail('${c.id}')">
+              ${c.cover_url ? `<img class="search-result-thumb" src="${escapeHtml(c.cover_url)}" alt="" />` : `<div class="search-result-thumb"></div>`}
+              <div>
+                <div style="font-weight:600">${escapeHtml(c.title)}</div>
+                <div class="muted">Dạng: ${escapeHtml(TYPE_LABELS[normalizeType(c.type)])}</div>
+              </div>
+            </div>`).join("")
+        : `<div class="search-empty">Không tìm thấy tác phẩm khớp với "${escapeHtml(raw.trim())}".</div>`;
       resultsEl.classList.add("open");
-    }
-
-    async function selectComicFromSearch(comicId) {
-      closeSearchBar();
-      await openComicDetail(comicId);
     }
 
     function syncReaderChrome() {
@@ -1069,17 +937,18 @@
       app.classList.toggle("reader-main", isReader);
       if (!isReader) header.classList.remove("auto-hidden");
       if (state.view !== "home") closeSearchBar();
+      syncNovelBodyTheme();
       lastScrollY = window.scrollY;
     }
 
     window.addEventListener("scroll", () => {
       if (state.view !== "reader") return;
       const header = document.getElementById("mainHeader");
-      const currentY = window.scrollY;
-      if (currentY <= 24) header.classList.remove("auto-hidden");
-      else if (currentY > lastScrollY + 8) header.classList.add("auto-hidden");
-      else if (currentY < lastScrollY - 8) header.classList.remove("auto-hidden");
-      lastScrollY = currentY;
+      const y = window.scrollY;
+      if (y <= 24) header.classList.remove("auto-hidden");
+      else if (y > lastScrollY + 8) header.classList.add("auto-hidden");
+      else if (y < lastScrollY - 8) header.classList.remove("auto-hidden");
+      lastScrollY = y;
     }, { passive: true });
 
     window.addEventListener("popstate", async (event) => {
@@ -1094,88 +963,58 @@
       } finally { isHandlingPopState = false; }
     });
 
-    function closeAllMenus(exceptMenuId = null) {
-      document.querySelectorAll(".dropdown-menu.open").forEach(menu => {
-        if (menu.id !== exceptMenuId) menu.classList.remove("open");
-      });
+    function closeAllMenus(exceptId = null) {
+      document.querySelectorAll(".dropdown-menu.open").forEach(m => { if (m.id !== exceptId) m.classList.remove("open"); });
     }
-
-    function toggleMenu(event, menuId) {
-      event.stopPropagation();
-      const menu = document.getElementById(menuId);
-      if (!menu) return;
-      const willOpen = !menu.classList.contains("open");
-      closeAllMenus(willOpen ? menuId : null);
-      menu.classList.toggle("open", willOpen);
+    function toggleMenu(e, id) {
+      e.stopPropagation();
+      const m = document.getElementById(id);
+      if (!m) return;
+      const willOpen = !m.classList.contains("open");
+      closeAllMenus(willOpen ? id : null);
+      m.classList.toggle("open", willOpen);
     }
-
-    document.addEventListener("click", () => {
-      closeAllMenus();
-      if (state.searchOpen) closeSearchBar();
-    });
+    document.addEventListener("click", () => { closeAllMenus(); if (state.searchOpen) closeSearchBar(); });
 
     function escapeHtml(str = "") {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
-
     function closeModal(id) {
       const dlg = document.getElementById(id);
-      if (id === "chapterModal") {
-        dlg.classList.remove("fullscreen");
-        const btn = document.getElementById("chapterExpandBtn");
-        if (btn) btn.textContent = "Phóng to";
-      }
+      if (id === "chapterModal") { dlg.classList.remove("fullscreen"); document.getElementById("chapterExpandBtn").textContent = "Phóng to"; }
       dlg.close();
     }
-
     function toggleChapterModalFullscreen() {
       const dlg = document.getElementById("chapterModal");
-      const btn = document.getElementById("chapterExpandBtn");
       const isFull = dlg.classList.toggle("fullscreen");
-      if (btn) btn.textContent = isFull ? "Thu gọn" : "Phóng to";
+      document.getElementById("chapterExpandBtn").textContent = isFull ? "Thu gọn" : "Phóng to";
     }
-
     function updateChapterCounter() {
       const txt = document.getElementById("chapterContentInput").value || "";
-      const counter = document.getElementById("chapterCounter");
-      if (!counter) return;
       const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
       const lines = txt ? txt.replace(/\r\n?/g, "\n").split("\n").length : 0;
-      counter.textContent = `${words.toLocaleString("vi-VN")} chữ · ${lines.toLocaleString("vi-VN")} dòng`;
+      document.getElementById("chapterCounter").textContent = `${words.toLocaleString("vi-VN")} chữ · ${lines.toLocaleString("vi-VN")} dòng`;
     }
-
     function renderNovelParagraphs(text = "") {
-      const lines = String(text).replace(/\r\n?/g, "\n").split("\n");
-      const paras = lines.map(line => line.trim()).filter(Boolean);
-      if (!paras.length) return `<p class="novel-para">(Chap này chưa có nội dung chữ.)</p>`;
-      return paras.map(p => `<p class="novel-para">${escapeHtml(p)}</p>`).join("");
+      const paras = String(text).replace(/\r\n?/g, "\n").split("\n").map(l => l.trim()).filter(Boolean);
+      return paras.length ? paras.map(p => `<p class="novel-para">${escapeHtml(p)}</p>`).join("") : `<p class="novel-para">(Chap này chưa có nội dung chữ.)</p>`;
     }
-
     function sortFilesNaturally(fileList) {
-      return Array.from(fileList).sort((a, b) =>
-        a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
-      );
+      return Array.from(fileList).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
     }
-
     async function uploadImagesToStorage(files, folderPrefix) {
       const sorted = sortFilesNaturally(files);
       const urls = [];
       for (let i = 0; i < sorted.length; i++) {
         const file = sorted[i];
-        const rawExt = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "jpg";
-        const ext = rawExt.replace(/[^a-z0-9]/g, "") || "jpg";
-        const rand = Math.random().toString(36).slice(2, 8);
-        const path = `${folderPrefix}/${Date.now()}_${i}_${rand}.${ext}`;
+        const ext = (file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "jpg").replace(/[^a-z0-9]/g, "") || "jpg";
+        const path = `${folderPrefix}/${Date.now()}_${i}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
         const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: false, contentType: file.type || undefined });
         if (error) throw new Error(`Lỗi tải ảnh "${file.name}": ${error.message}`);
-        const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-        urls.push(data.publicUrl);
+        urls.push(sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl);
       }
       return urls;
     }
-
     async function verifyComicPassword(comicId, password) {
       const { data, error } = await sb.rpc("verify_comic_pass", { p_comic_id: comicId, p_password: password });
       if (error) throw new Error(error.message);
@@ -1183,21 +1022,19 @@
     }
 
     async function goHome() {
-      closeAllMenus();
-      clearReadingSession();
-      state.view = "home";
-      state.currentComic = null;
-      state.currentChapter = null;
-      state.chapSearchOpen = false;
-      state.chapSearchQuery = "";
-      syncReaderChrome();
-      renderHeader();
-      await loadComics();
-      pushAppHistory("home");
+      closeAllMenus(); clearReadingSession();
+      state.view = "home"; state.currentComic = null; state.currentChapter = null;
+      state.chapSearchOpen = false; state.chapSearchQuery = "";
+      syncReaderChrome(); renderHeader(); await loadComics(); pushAppHistory("home");
     }
 
     function setHomeFilter(type) {
       state.filterType = type;
+      state.heroIndex = 0;
+      document.querySelectorAll("#headerNav .nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.filter === type);
+      });
+      if (state.view !== "home") { goHome(); return; }
       renderHome();
     }
 
@@ -1205,19 +1042,22 @@
       const headerActions = document.getElementById("headerActions");
       const existingTitle = document.getElementById("readerChapTitle");
       if (existingTitle) existingTitle.remove();
+      const isLight = getUiTheme() === "light";
+      const themeBtn = `<button type="button" class="theme-toggle-btn" onclick="toggleUiTheme()" aria-label="Đổi sáng tối">${isLight ? SUN_SVG : MOON_SVG}</button>`;
 
       if (state.view === "home") {
         headerActions.innerHTML = `
-          ${getUiThemeButtonHtml()}
-          <button type="button" class="search-toggle-btn ${state.searchOpen ? "active" : ""}" id="searchToggleBtn" aria-label="Tìm kiếm tác phẩm" onclick="toggleSearchBar(event)">${SEARCH_LENS_SVG}</button>
-          <button type="button" class="primary" onclick="openCreateComicModal()">+ Đăng truyện</button>
+          <button type="button" class="header-search-pill" onclick="toggleSearchBar(event)">${SEARCH_LENS_SVG}<span>Tìm kiếm tác phẩm...</span></button>
+          <span class="topbar-divider"></span>
+          ${themeBtn}
+          <button type="button" class="upload-circle-btn" title="Đăng truyện" aria-label="Đăng truyện" onclick="openCreateComicModal()">${PLUS_SVG}</button>
         `;
       } else if (state.view === "comic" && state.currentComic) {
         headerActions.innerHTML = `
-          ${getUiThemeButtonHtml()}
+          ${themeBtn}
           <button onclick="goHome()">← Trang chủ</button>
           <div class="menu-wrap">
-            <button type="button" class="icon-btn" aria-label="Tùy chọn" onclick="toggleMenu(event, 'comicMenu')">☰</button>
+            <button type="button" class="icon-btn" onclick="toggleMenu(event, 'comicMenu')">☰</button>
             <div class="dropdown-menu" id="comicMenu" onclick="event.stopPropagation()">
               <button type="button" class="dropdown-item" onclick="closeAllMenus(); openAddChapterModal('${state.currentComic.id}')">+ Thêm chap</button>
               <button type="button" class="dropdown-item" onclick="closeAllMenus(); openEditComicModal('${state.currentComic.id}')">Sửa thông tin</button>
@@ -1228,26 +1068,20 @@
       } else if (state.view === "reader" && state.currentComic) {
         const chapTitle = state.currentChapter ? state.currentChapter.title : "";
         const titleEl = document.createElement("div");
-        titleEl.id = "readerChapTitle";
-        titleEl.className = "reader-chap-title";
-        titleEl.title = chapTitle;
-        titleEl.textContent = chapTitle;
+        titleEl.id = "readerChapTitle"; titleEl.className = "reader-chap-title"; titleEl.textContent = chapTitle;
         document.getElementById("mainHeader").prepend(titleEl);
-
         if (isTextFormat(state.currentComic.type)) {
-          const themeNames = { dark: "Tối", sepia: "Kem", light: "Sáng" };
-          const curTheme = getReaderTheme();
+          const names = { dark: "Tối", sepia: "Kem", light: "Sáng" };
           headerActions.innerHTML = `
             <button type="button" class="mini-btn" onclick="adjustReaderFontSize(-2)">A-</button>
             <button type="button" class="mini-btn" onclick="adjustReaderFontSize(2)">A+</button>
-            <button type="button" class="mini-btn" onclick="cycleReaderTheme()">${themeNames[curTheme]}</button>
+            <button type="button" class="mini-btn" onclick="cycleReaderTheme()">${names[getReaderTheme()]}</button>
             <button type="button" class="mini-btn" onclick="openComicDetail('${state.currentComic.id}')">← Chap</button>
             <button type="button" class="mini-btn" onclick="goHome()">🏠</button>
           `;
         } else {
-          const padded = isReaderPadded();
           headerActions.innerHTML = `
-            <button type="button" class="mini-btn" onclick="toggleReaderPadding()">${padded ? "Full" : "Viền"}</button>
+            <button type="button" class="mini-btn" onclick="toggleReaderPadding()">${isReaderPadded() ? "Full" : "Viền"}</button>
             <button type="button" class="mini-btn" onclick="openComicDetail('${state.currentComic.id}')">← Chap</button>
             <button type="button" class="mini-btn" onclick="goHome()">🏠</button>
           `;
@@ -1258,364 +1092,212 @@
     async function loadComics(options = {}) {
       const app = document.getElementById("app");
       if (!options.skipRenderHome) app.innerHTML = `<p class="muted">Đang tải danh sách...</p>`;
-
-      let { data, error } = await sb
-        .from("comics")
-        .select("id, title, description, cover_url, type, created_at")
-        .order("created_at", { ascending: false });
-
+      let { data, error } = await sb.from("comics").select("id, title, description, cover_url, type, created_at").order("created_at", { ascending: false });
       if (error && String(error.message || "").includes("type")) {
-        const fallback = await sb
-          .from("comics")
-          .select("id, title, description, cover_url, created_at")
-          .order("created_at", { ascending: false });
-        data = fallback.data;
-        error = fallback.error;
+        const fb = await sb.from("comics").select("id, title, description, cover_url, created_at").order("created_at", { ascending: false });
+        data = fb.data; error = fb.error;
       }
-
-      if (error) {
-        app.innerHTML = `<p style="color:var(--danger)">Lỗi tải danh sách: ${escapeHtml(error.message)}</p>`;
-        return;
-      }
-
+      if (error) { app.innerHTML = `<p style="color:var(--danger)">Lỗi tải danh sách: ${escapeHtml(error.message)}</p>`; return; }
       state.comics = (data || []).map(c => ({ ...c, type: normalizeType(c.type) }));
       if (!options.skipRenderHome) renderHome();
     }
 
+    function selectHero(idx) {
+      state.heroIndex = idx;
+      renderHome();
+    }
+
     function renderHome() {
       const app = document.getElementById("app");
-      const tabs = [
-        { key: "all", label: "Tất cả" },
-        { key: "comic", label: "Truyện tranh" },
-        { key: "novel", label: "Tiểu thuyết" }
-      ];
+      const filtered = state.filterType === "all" ? state.comics : state.comics.filter(c => normalizeType(c.type) === state.filterType);
+      const pool = filtered.length ? filtered : state.comics;
+      const heroCandidates = pool.slice(0, 3);
+      const hero = heroCandidates[state.heroIndex % Math.max(1, heroCandidates.length)] || null;
+      const heroStyle = hero && hero.cover_url ? `style="--hero-cover: url('${escapeHtml(hero.cover_url)}')"` : "";
 
-      const filtered = state.filterType === "all"
-        ? state.comics
-        : state.comics.filter(c => normalizeType(c.type) === state.filterType);
-
-      const heroComic = filtered[0] || state.comics[0] || null;
-      const heroStyle = heroComic && heroComic.cover_url
-        ? `style="--hero-cover: url('${escapeHtml(heroComic.cover_url)}')"`
-        : "";
-
-      const heroHtml = heroComic ? `
+      const heroHtml = hero ? `
         <section class="hero-banner" ${heroStyle}>
           <div class="hero-content">
-            <span class="hero-eyebrow">Đề cử nổi bật</span>
-            <h1 class="hero-title">${escapeHtml(heroComic.title)}</h1>
-            <p class="hero-desc">${escapeHtml(heroComic.description || "Khám phá truyện tranh và tiểu thuyết cập nhật trực tiếp từ cộng đồng.")}</p>
-            <div class="hero-actions">
-              <button type="button" class="hero-btn-light" onclick="openComicDetail('${heroComic.id}')">Đọc ngay</button>
-              <button type="button" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="openCreateComicModal()">+ Đăng truyện</button>
-            </div>
+            <div class="hero-kicker">Đọc truyện · Thêm những chuyến phiêu lưu mới</div>
+            <h1 class="hero-title">${escapeHtml(hero.title)}</h1>
+            <p class="hero-desc">${escapeHtml(hero.description || "Nơi những câu chuyện bắt đầu...")}</p>
+            <button type="button" class="hero-cta" onclick="openComicDetail('${hero.id}')">Khám phá ngay &rsaquo;</button>
+            ${heroCandidates.length > 1 ? `
+              <div class="hero-dots">
+                ${heroCandidates.map((_, i) => `<button type="button" class="hero-dot ${i === (state.heroIndex % heroCandidates.length) ? "active" : ""}" onclick="selectHero(${i})"></button>`).join("")}
+              </div>` : ""}
           </div>
-        </section>
-      ` : "";
-
-      const tabsHtml = `
-        <div class="home-top">
-          <h2 style="margin:0;font-size:1.15rem">Truyện đề cử</h2>
-          <div class="type-tabs">
-            ${tabs.map(t => `
-              <button type="button" class="type-tab ${state.filterType === t.key ? "active" : ""}" onclick="setHomeFilter('${t.key}')">${t.label}</button>
-            `).join("")}
-          </div>
-        </div>
-      `;
+        </section>` : "";
 
       if (!filtered.length) {
-        app.innerHTML = `
-          ${heroHtml}
-          ${tabsHtml}
-          <div style="text-align:center; padding:44px 16px">
-            <p class="muted">Chưa có tác phẩm nào trong mục này.</p>
-          </div>`;
+        app.innerHTML = `${heroHtml}<div style="text-align:center;padding:44px 16px"><p class="muted">Chưa có tác phẩm nào trong mục này.</p></div>`;
         return;
       }
 
       const featuredHtml = `
-        <div class="featured-rail">
-          ${filtered.slice(0, 8).map(c => `
+        <div class="section-head">
+          <h2 class="section-title">Truyện đề cử</h2>
+          <button type="button" class="section-link" onclick="toggleSearchBar(event)">Xem thêm &rarr;</button>
+        </div>
+        <div class="featured-grid">
+          ${filtered.slice(0, 5).map(c => `
             <div class="featured-card" onclick="openComicDetail('${c.id}')">
-              <div class="cover-wrap">
-                ${c.cover_url
-                  ? `<img class="cover" src="${escapeHtml(c.cover_url)}" alt="${escapeHtml(c.title)}" loading="lazy" />`
-                  : `<div class="cover" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.8rem">Không có bìa</div>`
-                }
-                <span class="cover-badge">${escapeHtml(TYPE_LABELS[normalizeType(c.type)])}</span>
+              ${c.cover_url ? `<img src="${escapeHtml(c.cover_url)}" alt="${escapeHtml(c.title)}" loading="lazy" />` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted)">Không có bìa</div>`}
+              <div class="featured-overlay">
+                <div class="featured-title">${escapeHtml(c.title)}</div>
+                <div class="featured-meta">${escapeHtml(TYPE_LABELS[normalizeType(c.type)])}</div>
               </div>
-              <div class="card-body">
-                <div class="card-title">${escapeHtml(c.title)}</div>
-              </div>
-            </div>
-          `).join("")}
+            </div>`).join("")}
         </div>
       `;
 
       const recentHtml = `
-        <h3 class="section-heading">Mới cập nhật</h3>
+        <div class="section-head">
+          <h2 class="section-title">Truyện mới cập nhật</h2>
+          <button type="button" class="section-link" onclick="toggleSearchBar(event)">Xem thêm &rarr;</button>
+        </div>
         <div class="recent-list">
           ${filtered.map(c => `
             <div class="recent-item" onclick="openComicDetail('${c.id}')">
-              ${c.cover_url
-                ? `<img class="recent-thumb" src="${escapeHtml(c.cover_url)}" alt="${escapeHtml(c.title)}" loading="lazy" />`
-                : `<div class="recent-thumb" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.72rem">No img</div>`
-              }
-              <div class="recent-meta">
-                <div class="recent-title">${escapeHtml(c.title)}</div>
-                <div class="muted" style="font-size:0.78rem;margin-bottom:3px">${escapeHtml(TYPE_LABELS[normalizeType(c.type)])}</div>
+              ${c.cover_url ? `<img class="recent-thumb" src="${escapeHtml(c.cover_url)}" alt="" loading="lazy" />` : `<div class="recent-thumb"></div>`}
+              <div class="recent-body">
+                <div class="recent-top">
+                  <span class="recent-title">${escapeHtml(c.title)}</span>
+                  <span class="type-pill">${escapeHtml(TYPE_LABELS[normalizeType(c.type)])}</span>
+                </div>
                 <div class="recent-desc">${escapeHtml(c.description || "Chưa có mô tả.")}</div>
               </div>
-            </div>
-          `).join("")}
+              <div class="recent-side">${c.created_at ? new Date(c.created_at).toLocaleDateString("vi-VN") : ""}</div>
+            </div>`).join("")}
         </div>
       `;
 
-      app.innerHTML = `${heroHtml}${tabsHtml}${featuredHtml}${recentHtml}`;
+      app.innerHTML = `${heroHtml}${featuredHtml}${recentHtml}`;
     }
 
     async function openComicDetail(comicId, options = {}) {
       const silent = Boolean(options.silent);
-      closeAllMenus();
-      closeSearchBar();
+      closeAllMenus(); closeSearchBar();
       const comic = state.comics.find(c => c.id === comicId);
-      if (!comic) {
-        if (!silent) await loadComics();
-        return false;
-      }
-      const isSameComic = state.currentComic && state.currentComic.id === comicId;
+      if (!comic) { if (!silent) await loadComics(); return false; }
+      const isSame = state.currentComic && state.currentComic.id === comicId;
       state.currentComic = { ...comic, type: normalizeType(comic.type) };
       state.currentChapter = null;
-      if (!isSameComic) { state.chapSearchOpen = false; state.chapSearchQuery = ""; }
+      if (!isSame) { state.chapSearchOpen = false; state.chapSearchQuery = ""; }
       saveReadingSession(comicId, "");
-
       if (!silent) {
-        state.view = "comic";
-        syncReaderChrome();
-        renderHeader();
-        pushAppHistory("comic", comicId, "");
+        state.view = "comic"; syncReaderChrome(); renderHeader(); pushAppHistory("comic", comicId, "");
         document.getElementById("app").innerHTML = `<p class="muted">Đang tải danh sách chap...</p>`;
       }
-
-      let { data, error } = await sb
-        .from("chapters")
-        .select("id, comic_id, title, images, content, created_at")
-        .eq("comic_id", comicId)
-        .order("created_at", { ascending: true });
-
+      let { data, error } = await sb.from("chapters").select("id, comic_id, title, images, content, created_at").eq("comic_id", comicId).order("created_at", { ascending: true });
       if (error && String(error.message || "").includes("content")) {
-        const fallback = await sb
-          .from("chapters")
-          .select("id, comic_id, title, images, created_at")
-          .eq("comic_id", comicId)
-          .order("created_at", { ascending: true });
-        data = fallback.data;
-        error = fallback.error;
+        const fb = await sb.from("chapters").select("id, comic_id, title, images, created_at").eq("comic_id", comicId).order("created_at", { ascending: true });
+        data = fb.data; error = fb.error;
       }
-
       if (error) {
-        if (!silent) {
-          state.view = "comic";
-          syncReaderChrome();
-          renderHeader();
-          document.getElementById("app").innerHTML = `<p style="color:var(--danger)">Lỗi tải chap: ${escapeHtml(error.message)}</p>`;
-        }
+        if (!silent) { state.view = "comic"; syncReaderChrome(); renderHeader(); document.getElementById("app").innerHTML = `<p style="color:var(--danger)">Lỗi tải chap: ${escapeHtml(error.message)}</p>`; }
         return false;
       }
-
       state.chapters = data || [];
       if (!silent) renderComicDetail();
       return true;
     }
 
-    function readFromBeginning() {
-      if (!state.chapters.length) return;
-      openReader(state.chapters[0].id);
-    }
-
+    function readFromBeginning() { if (state.chapters.length) openReader(state.chapters[0].id); }
     function continueReadingChapter() {
       if (!state.currentComic || !state.chapters.length) return;
       const savedId = getActiveReadingChapterId(state.currentComic.id);
       if (savedId && state.chapters.some(ch => ch.id === savedId)) openReader(savedId);
     }
-
-    function toggleChapterOrder() {
-      state.reverseChapters = !state.reverseChapters;
-      renderComicDetail();
-    }
-
+    function toggleChapterOrder() { state.reverseChapters = !state.reverseChapters; renderComicDetail(); }
     function toggleChapterSearch() {
       state.chapSearchOpen = !state.chapSearchOpen;
       if (!state.chapSearchOpen) state.chapSearchQuery = "";
       renderComicDetail();
-      if (state.chapSearchOpen) {
-        setTimeout(() => {
-          const inp = document.getElementById("chapSearchInput");
-          if (inp) inp.focus();
-        }, 20);
-      }
+      if (state.chapSearchOpen) setTimeout(() => document.getElementById("chapSearchInput")?.focus(), 20);
     }
-
-    function handleChapterSearchInput(val) {
-      state.chapSearchQuery = val || "";
-      renderChapterListOnly();
-    }
-
+    function handleChapterSearchInput(val) { state.chapSearchQuery = val || ""; renderChapterListOnly(); }
     function getDisplayedChapters() {
       const base = state.reverseChapters ? [...state.chapters].reverse() : [...state.chapters];
       const norm = normalizeSearchText(state.chapSearchQuery);
-      if (!norm) return base;
-      return base.filter(ch => normalizeSearchText(ch.title).includes(norm));
+      return norm ? base.filter(ch => normalizeSearchText(ch.title).includes(norm)) : base;
     }
 
     function renderChapterListOnly() {
       const container = document.getElementById("chapterListContainer");
       if (!container || !state.currentComic) return;
-      const activeChapterId = getActiveReadingChapterId(state.currentComic.id);
+      const activeId = getActiveReadingChapterId(state.currentComic.id);
       const list = getDisplayedChapters();
-
-      if (!state.chapters.length) {
-        container.innerHTML = `<p class="muted">Chưa có chap nào. Bấm nút <strong>☰</strong> ở góc trên bên phải để thêm chap.</p>`;
-        return;
-      }
-      if (!list.length) {
-        container.innerHTML = `<p class="muted">Không tìm thấy chap khớp với "${escapeHtml(state.chapSearchQuery.trim())}".</p>`;
-        return;
-      }
-
-      container.innerHTML = `
-        <div class="chapter-list">
-          ${list.map((ch, idx) => {
-            const isReading = ch.id === activeChapterId;
-            const menuId = `chapMenu_${idx}`;
-            return `
-              <div class="chapter-item">
-                <div class="chapter-title" onclick="openReader('${ch.id}')">
-                  ${escapeHtml(ch.title)}${isReading ? ` <span class="reading-tag">(Đang đọc)</span>` : ""}
-                </div>
-                <div class="menu-wrap">
-                  <button type="button" class="icon-btn" aria-label="Tùy chọn chap" onclick="toggleMenu(event, '${menuId}')">⋮</button>
-                  <div class="dropdown-menu" id="${menuId}" onclick="event.stopPropagation()">
-                    <button type="button" class="dropdown-item" onclick="closeAllMenus(); openEditChapterModal('${ch.id}')">Sửa</button>
-                    <button type="button" class="dropdown-item danger-text" onclick="closeAllMenus(); openDeleteChapterModal('${ch.id}')">Xóa</button>
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
+      if (!state.chapters.length) { container.innerHTML = `<p class="muted">Chưa có chap nào. Bấm nút <strong>☰</strong> để thêm chap.</p>`; return; }
+      if (!list.length) { container.innerHTML = `<p class="muted">Không tìm thấy chap khớp.</p>`; return; }
+      container.innerHTML = `<div class="chapter-list">${list.map((ch, idx) => `
+        <div class="chapter-item">
+          <div class="chapter-title" onclick="openReader('${ch.id}')">${escapeHtml(ch.title)}${ch.id === activeId ? ` <span class="reading-tag">(Đang đọc)</span>` : ""}</div>
+          <div class="menu-wrap">
+            <button type="button" class="icon-btn" onclick="toggleMenu(event, 'chapMenu_${idx}')">⋮</button>
+            <div class="dropdown-menu" id="chapMenu_${idx}" onclick="event.stopPropagation()">
+              <button type="button" class="dropdown-item" onclick="closeAllMenus(); openEditChapterModal('${ch.id}')">Sửa</button>
+              <button type="button" class="dropdown-item danger-text" onclick="closeAllMenus(); openDeleteChapterModal('${ch.id}')">Xóa</button>
+            </div>
+          </div>
+        </div>`).join("")}</div>`;
     }
 
     function renderComicDetail() {
       const c = state.currentComic;
-      const app = document.getElementById("app");
       const hasChapters = state.chapters.length > 0;
-      const savedReadingId = getActiveReadingChapterId(c.id);
-      const canContinue = hasChapters && savedReadingId && state.chapters.some(ch => ch.id === savedReadingId);
-      const formatLabel = TYPE_LABELS[normalizeType(c.type)];
-
-      app.innerHTML = `
+      const savedId = getActiveReadingChapterId(c.id);
+      const canContinue = hasChapters && savedId && state.chapters.some(ch => ch.id === savedId);
+      document.getElementById("app").innerHTML = `
         <div class="comic-header">
           <div class="comic-top-row">
             ${c.cover_url ? `<img src="${escapeHtml(c.cover_url)}" alt="${escapeHtml(c.title)}" />` : ""}
             <div class="comic-side-actions">
               <button type="button" class="primary read-action-btn" onclick="readFromBeginning()" ${hasChapters ? "" : "disabled"}>Đọc từ đầu</button>
               <button type="button" class="read-action-btn" onclick="continueReadingChapter()" ${canContinue ? "" : "disabled"}>Đang đọc</button>
-              <div class="comic-format-line">Dạng: <strong>${escapeHtml(formatLabel)}</strong></div>
+              <div class="comic-format-line">Dạng: <strong>${escapeHtml(TYPE_LABELS[normalizeType(c.type)])}</strong></div>
             </div>
           </div>
           <div class="comic-meta">
             <h2 style="margin:0 0 8px">${escapeHtml(c.title)}</h2>
-            <p class="muted" style="margin:0; white-space:pre-line">${escapeHtml(c.description || "Chưa có mô tả.")}</p>
+            <p class="muted" style="margin:0;white-space:pre-line">${escapeHtml(c.description || "Chưa có mô tả.")}</p>
           </div>
         </div>
-
         <div class="chapters-toolbar">
           <h3>Các chap (${state.chapters.length})</h3>
           <div class="chapters-tools">
-            <button type="button" class="chap-tool-btn ${state.chapSearchOpen ? "active" : ""}" aria-label="Tìm chap" title="Tìm chap" onclick="toggleChapterSearch()">
-              <svg class="lens-icon" style="width:15px;height:15px" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
-              </svg>
-            </button>
-            <button type="button" class="chap-tool-btn ${state.reverseChapters ? "active" : ""}" aria-label="Đảo thứ tự chap" title="Đảo thứ tự danh sách chap" onclick="toggleChapterOrder()">${state.reverseChapters ? "↓ Mới→Cũ" : "↑ Cũ→Mới"}</button>
+            <button type="button" class="chap-tool-btn ${state.chapSearchOpen ? "active" : ""}" aria-label="Tìm chap" onclick="toggleChapterSearch()">${SEARCH_LENS_SVG}</button>
+            <button type="button" class="chap-tool-btn ${state.reverseChapters ? "active" : ""}" onclick="toggleChapterOrder()">${state.reverseChapters ? "↓ Mới→Cũ" : "↑ Cũ→Mới"}</button>
           </div>
         </div>
-
         <div class="chap-search-box ${state.chapSearchOpen ? "open" : ""}" id="chapSearchBox">
-          <svg class="lens-icon" style="width:15px;height:15px;color:var(--muted);flex-shrink:0" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"></circle>
-            <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
-          </svg>
-          <input type="search" id="chapSearchInput" placeholder="Tìm tên hoặc số chap..." autocomplete="off" value="${escapeHtml(state.chapSearchQuery)}" oninput="handleChapterSearchInput(this.value)" />
+          ${SEARCH_LENS_SVG}
+          <input type="search" id="chapSearchInput" placeholder="Tìm tên hoặc số chap..." value="${escapeHtml(state.chapSearchQuery)}" oninput="handleChapterSearchInput(this.value)" />
         </div>
-
-        <div id="chapterListContainer"></div>
-      `;
+        <div id="chapterListContainer"></div>`;
       renderChapterListOnly();
     }
 
     function openReader(chapterId) {
-      closeAllMenus();
-      closeSearchBar();
+      closeAllMenus(); closeSearchBar();
       const idx = state.chapters.findIndex(item => item.id === chapterId);
       if (idx === -1) return;
       const ch = state.chapters[idx];
       const prevCh = idx > 0 ? state.chapters[idx - 1] : null;
       const nextCh = idx < state.chapters.length - 1 ? state.chapters[idx + 1] : null;
-      const comicType = normalizeType(state.currentComic ? state.currentComic.type : "comic");
-
-      state.view = "reader";
-      state.currentChapter = ch;
-      if (state.currentComic) {
-        setActiveReadingChapter(state.currentComic.id, ch.id);
-        saveReadingSession(state.currentComic.id, ch.id);
-      }
-      syncReaderChrome();
-      renderHeader();
-      pushAppHistory("reader", state.currentComic ? state.currentComic.id : "", chapterId);
-
-      const app = document.getElementById("app");
-      const navFooter = `
-        <div class="reader-nav-footer">
-          <button type="button" ${prevCh ? `onclick="openReader('${prevCh.id}')"` : "disabled"}>← Chap trước</button>
-          <button type="button" ${nextCh ? `onclick="openReader('${nextCh.id}')"` : "disabled"}>Chap sau →</button>
-        </div>
-      `;
-
-      if (isTextFormat(comicType)) {
-        const theme = getReaderTheme();
-        const fontSize = getReaderFontSize();
-        app.innerHTML = `
-          <article id="readerTextWrap" class="reader-text-wrap theme-${theme}" onclick="toggleReaderHeaderOnTap()">
-            <h2 class="reader-text-title">${escapeHtml(ch.title)}</h2>
-            <div id="readerTextBody" class="reader-text-body" style="font-size:${fontSize}px">${renderNovelParagraphs(ch.content)}</div>
-          </article>
-          ${navFooter}
-        `;
+      state.view = "reader"; state.currentChapter = ch;
+      if (state.currentComic) { setActiveReadingChapter(state.currentComic.id, ch.id); saveReadingSession(state.currentComic.id, ch.id); }
+      syncReaderChrome(); renderHeader(); pushAppHistory("reader", state.currentComic?.id || "", chapterId);
+      const navFooter = `<div class="reader-nav-footer"><button type="button" ${prevCh ? `onclick="openReader('${prevCh.id}')"` : "disabled"}>← Chap trước</button><button type="button" ${nextCh ? `onclick="openReader('${nextCh.id}')"` : "disabled"}>Chap sau →</button></div>`;
+      if (isTextFormat(state.currentComic?.type)) {
+        document.getElementById("app").innerHTML = `<article id="readerTextWrap" class="reader-text-wrap theme-${getReaderTheme()}" onclick="toggleReaderHeaderOnTap()"><h2 class="reader-text-title">${escapeHtml(ch.title)}</h2><div id="readerTextBody" class="reader-text-body" style="font-size:${getReaderFontSize()}px">${renderNovelParagraphs(ch.content)}</div></article>${navFooter}`;
       } else {
         const imgs = Array.isArray(ch.images) ? ch.images : [];
-        app.innerHTML = `
-          <div class="reader-pages ${isReaderPadded() ? "padded" : ""}" onclick="toggleReaderHeaderOnTap()">
-            ${imgs.map((url, pageIdx) => `
-              <img src="${escapeHtml(url)}" alt="Trang ${pageIdx + 1}" loading="lazy" />
-            `).join("")}
-          </div>
-          ${navFooter}
-        `;
+        document.getElementById("app").innerHTML = `<div class="reader-pages ${isReaderPadded() ? "padded" : ""}" onclick="toggleReaderHeaderOnTap()">${imgs.map((u, i) => `<img src="${escapeHtml(u)}" alt="Trang ${i + 1}" loading="lazy" />`).join("")}</div>${navFooter}`;
       }
-
-      window.scrollTo({ top: 0, behavior: "instant" });
-      lastScrollY = 0;
+      window.scrollTo({ top: 0, behavior: "instant" }); lastScrollY = 0;
     }
-
-    function toggleReaderHeaderOnTap() {
-      if (state.view !== "reader") return;
-      document.getElementById("mainHeader").classList.toggle("auto-hidden");
-    }
+    function toggleReaderHeaderOnTap() { if (state.view === "reader") document.getElementById("mainHeader").classList.toggle("auto-hidden"); }
 
     function openCreateComicModal() {
       closeSearchBar();
@@ -1627,31 +1309,26 @@
       document.getElementById("comicTitleInput").value = "";
       document.getElementById("comicDescInput").value = "";
       document.getElementById("comicCoverInput").value = "";
-      document.getElementById("comicCoverLabel").textContent = "Ảnh bìa (tùy chọn)";
       document.getElementById("comicCreatePassField").style.display = "block";
       document.getElementById("comicCreatePassInput").required = true;
       document.getElementById("comicCreatePassInput").value = "";
       document.getElementById("comicVerifyPassField").style.display = "none";
       document.getElementById("comicVerifyPassInput").required = false;
-      document.getElementById("comicVerifyPassInput").value = "";
       document.getElementById("comicModalStatus").textContent = "";
       document.getElementById("comicSubmitBtn").textContent = "Tạo bộ";
       document.getElementById("comicModal").showModal();
     }
-
     function openEditComicModal(comicId) {
-      const comic = state.comics.find(c => c.id === comicId);
-      if (!comic) return;
-      const type = normalizeType(comic.type);
+      const c = state.comics.find(x => x.id === comicId);
+      if (!c) return;
       document.getElementById("comicModalTitle").textContent = "Sửa thông tin";
-      document.getElementById("comicEditId").value = comic.id;
+      document.getElementById("comicEditId").value = c.id;
       document.getElementById("comicCreateTypeField").style.display = "none";
       document.getElementById("comicLockedTypeField").style.display = "block";
-      document.getElementById("comicLockedTypeLabel").textContent = TYPE_LABELS[type];
-      document.getElementById("comicTitleInput").value = comic.title;
-      document.getElementById("comicDescInput").value = comic.description || "";
+      document.getElementById("comicLockedTypeLabel").textContent = TYPE_LABELS[normalizeType(c.type)];
+      document.getElementById("comicTitleInput").value = c.title;
+      document.getElementById("comicDescInput").value = c.description || "";
       document.getElementById("comicCoverInput").value = "";
-      document.getElementById("comicCoverLabel").textContent = "Đổi ảnh bìa mới (bỏ trống nếu giữ nguyên)";
       document.getElementById("comicCreatePassField").style.display = "none";
       document.getElementById("comicCreatePassInput").required = false;
       document.getElementById("comicVerifyPassField").style.display = "block";
@@ -1661,7 +1338,6 @@
       document.getElementById("comicSubmitBtn").textContent = "Lưu thay đổi";
       document.getElementById("comicModal").showModal();
     }
-
     async function submitComicForm(e) {
       e.preventDefault();
       const editId = document.getElementById("comicEditId").value;
@@ -1670,103 +1346,44 @@
       const coverFile = document.getElementById("comicCoverInput").files[0];
       const statusEl = document.getElementById("comicModalStatus");
       const btn = document.getElementById("comicSubmitBtn");
-
-      btn.disabled = true;
-      statusEl.textContent = "Đang xử lý...";
-
+      btn.disabled = true; statusEl.textContent = "Đang xử lý...";
       try {
         if (!editId) {
           const pass = document.getElementById("comicCreatePassInput").value;
           const type = normalizeType(document.getElementById("comicTypeSelect").value);
           let coverUrl = "";
-          if (coverFile) {
-            statusEl.textContent = "Đang tải ảnh bìa...";
-            const [uploadedUrl] = await uploadImagesToStorage([coverFile], "covers");
-            coverUrl = uploadedUrl;
-          }
-
-          statusEl.textContent = "Đang lưu...";
-          const { error } = await sb.rpc("create_comic_with_pass_v2", {
-            p_title: title,
-            p_description: desc,
-            p_cover_url: coverUrl,
-            p_password: pass,
-            p_type: type
-          });
+          if (coverFile) { statusEl.textContent = "Đang tải ảnh bìa..."; [coverUrl] = await uploadImagesToStorage([coverFile], "covers"); }
+          const { error } = await sb.rpc("create_comic_with_pass_v2", { p_title: title, p_description: desc, p_cover_url: coverUrl, p_password: pass, p_type: type });
           if (error) throw new Error(error.message);
-
-          closeModal("comicModal");
-          await goHome();
+          closeModal("comicModal"); await goHome();
         } else {
           const pass = document.getElementById("comicVerifyPassInput").value;
-          statusEl.textContent = "Đang kiểm tra mật khẩu...";
           await verifyComicPassword(editId, pass);
-
           let newCoverUrl = null;
-          if (coverFile) {
-            statusEl.textContent = "Đang tải ảnh bìa mới...";
-            const [uploadedUrl] = await uploadImagesToStorage([coverFile], "covers");
-            newCoverUrl = uploadedUrl;
-          }
-
-          statusEl.textContent = "Đang cập nhật...";
-          const { error } = await sb.rpc("update_comic_with_pass_v2", {
-            p_comic_id: editId,
-            p_password: pass,
-            p_title: title,
-            p_description: desc,
-            p_cover_url: newCoverUrl
-          });
+          if (coverFile) { statusEl.textContent = "Đang tải ảnh bìa mới..."; [newCoverUrl] = await uploadImagesToStorage([coverFile], "covers"); }
+          const { error } = await sb.rpc("update_comic_with_pass_v2", { p_comic_id: editId, p_password: pass, p_title: title, p_description: desc, p_cover_url: newCoverUrl });
           if (error) throw new Error(error.message);
-
-          closeModal("comicModal");
-          await loadComics({ skipRenderHome: true });
-          await openComicDetail(editId);
+          closeModal("comicModal"); await loadComics({ skipRenderHome: true }); await openComicDetail(editId);
         }
-      } catch (err) {
-        statusEl.textContent = err.message || "Có lỗi xảy ra.";
-      } finally {
-        btn.disabled = false;
-      }
+      } catch (err) { statusEl.textContent = err.message || "Có lỗi xảy ra."; } finally { btn.disabled = false; }
     }
 
     function syncChapterModalFields(type, isEdit) {
       const textMode = isTextFormat(type);
       const modal = document.getElementById("chapterModal");
       const expandBtn = document.getElementById("chapterExpandBtn");
-      const imgField = document.getElementById("chapterImagesField");
-      const imgInput = document.getElementById("chapterImagesInput");
-      const imgLabel = document.getElementById("chapterImagesLabel");
-      const txtField = document.getElementById("chapterContentField");
-      const txtInput = document.getElementById("chapterContentInput");
-
       modal.classList.toggle("chapter-novel-dialog", textMode);
       modal.classList.remove("fullscreen");
-      if (expandBtn) {
-        expandBtn.style.display = textMode ? "inline-flex" : "none";
-        expandBtn.textContent = "Phóng to";
-      }
-
-      if (textMode) {
-        imgField.style.display = "none";
-        imgInput.required = false;
-        imgInput.value = "";
-        txtField.style.display = "block";
-        txtInput.required = !isEdit;
-        updateChapterCounter();
-      } else {
-        txtField.style.display = "none";
-        txtInput.required = false;
-        imgField.style.display = "block";
-        imgInput.required = !isEdit;
-        imgLabel.textContent = isEdit
-          ? "Thay toàn bộ trang ảnh mới (bỏ trống nếu chỉ đổi tên chap)"
-          : "Chọn các trang ảnh (sắp xếp theo tên file 001, 002...) *";
-      }
+      expandBtn.style.display = textMode ? "inline-flex" : "none";
+      expandBtn.textContent = "Phóng to";
+      document.getElementById("chapterImagesField").style.display = textMode ? "none" : "block";
+      document.getElementById("chapterImagesInput").required = !textMode && !isEdit;
+      document.getElementById("chapterContentField").style.display = textMode ? "block" : "none";
+      document.getElementById("chapterContentInput").required = textMode && !isEdit;
+      if (textMode) updateChapterCounter();
     }
-
     function openAddChapterModal(comicId) {
-      const comicType = normalizeType(state.currentComic ? state.currentComic.type : "comic");
+      const comicType = normalizeType(state.currentComic?.type || "comic");
       document.getElementById("chapterModalTitle").textContent = "Thêm chap mới";
       document.getElementById("chapterComicId").value = comicId;
       document.getElementById("chapterEditId").value = "";
@@ -1777,14 +1394,12 @@
       syncChapterModalFields(comicType, false);
       document.getElementById("chapterPassInput").value = "";
       document.getElementById("chapterModalStatus").textContent = "";
-      document.getElementById("chapterSubmitBtn").textContent = "Lưu chap";
       document.getElementById("chapterModal").showModal();
     }
-
     function openEditChapterModal(chapterId) {
-      const ch = state.chapters.find(item => item.id === chapterId);
+      const ch = state.chapters.find(x => x.id === chapterId);
       if (!ch) return;
-      const comicType = normalizeType(state.currentComic ? state.currentComic.type : "comic");
+      const comicType = normalizeType(state.currentComic?.type || "comic");
       document.getElementById("chapterModalTitle").textContent = "Sửa chap";
       document.getElementById("chapterComicId").value = ch.comic_id;
       document.getElementById("chapterEditId").value = ch.id;
@@ -1795,114 +1410,62 @@
       syncChapterModalFields(comicType, true);
       document.getElementById("chapterPassInput").value = "";
       document.getElementById("chapterModalStatus").textContent = "";
-      document.getElementById("chapterSubmitBtn").textContent = "Lưu chap";
       document.getElementById("chapterModal").showModal();
     }
-
     async function submitChapterForm(e) {
       e.preventDefault();
       const comicId = document.getElementById("chapterComicId").value;
-      const chapterEditId = document.getElementById("chapterEditId").value;
+      const editId = document.getElementById("chapterEditId").value;
       const comicType = normalizeType(document.getElementById("chapterComicType").value);
       const title = document.getElementById("chapterTitleInput").value.trim();
       const files = document.getElementById("chapterImagesInput").files;
-      const textContent = document.getElementById("chapterContentInput").value;
+      const content = document.getElementById("chapterContentInput").value;
       const pass = document.getElementById("chapterPassInput").value;
       const statusEl = document.getElementById("chapterModalStatus");
       const btn = document.getElementById("chapterSubmitBtn");
-
-      btn.disabled = true;
-      statusEl.textContent = "Đang kiểm tra mật khẩu...";
-
+      btn.disabled = true; statusEl.textContent = "Đang kiểm tra mật khẩu...";
       try {
         await verifyComicPassword(comicId, pass);
-
         if (isTextFormat(comicType)) {
-          const trimmed = textContent.trim();
-          if (!chapterEditId && !trimmed) throw new Error("Vui lòng nhập nội dung chương.");
-
-          if (!chapterEditId) {
-            statusEl.textContent = "Đang lưu chap...";
-            const { error } = await sb.rpc("add_chapter_with_pass_v2", {
-              p_comic_id: comicId,
-              p_password: pass,
-              p_title: title,
-              p_images: [],
-              p_content: textContent
-            });
-            if (error) throw new Error(error.message);
-          } else {
-            statusEl.textContent = "Đang cập nhật chap...";
-            const { error } = await sb.rpc("update_chapter_with_pass_v2", {
-              p_chapter_id: chapterEditId,
-              p_password: pass,
-              p_title: title,
-              p_images: null,
-              p_content: textContent
-            });
-            if (error) throw new Error(error.message);
-          }
+          if (!editId && !content.trim()) throw new Error("Vui lòng nhập nội dung chương.");
+          const rpc = editId ? "update_chapter_with_pass_v2" : "add_chapter_with_pass_v2";
+          const payload = editId
+            ? { p_chapter_id: editId, p_password: pass, p_title: title, p_images: null, p_content: content }
+            : { p_comic_id: comicId, p_password: pass, p_title: title, p_images: [], p_content: content };
+          const { error } = await sb.rpc(rpc, payload);
+          if (error) throw new Error(error.message);
         } else {
-          if (!chapterEditId) {
-            if (!files || !files.length) throw new Error("Vui lòng chọn ít nhất 1 trang ảnh.");
-            statusEl.textContent = `Đang tải lên ${files.length} trang ảnh...`;
-            const imageUrls = await uploadImagesToStorage(files, `chapters/${comicId}`);
-
-            statusEl.textContent = "Đang lưu chap...";
-            const { error } = await sb.rpc("add_chapter_with_pass_v2", {
-              p_comic_id: comicId,
-              p_password: pass,
-              p_title: title,
-              p_images: imageUrls,
-              p_content: null
-            });
-            if (error) throw new Error(error.message);
-          } else {
-            let newImages = null;
-            if (files && files.length > 0) {
-              statusEl.textContent = `Đang tải lên ${files.length} trang ảnh mới...`;
-              newImages = await uploadImagesToStorage(files, `chapters/${comicId}`);
-            }
-
-            statusEl.textContent = "Đang cập nhật chap...";
-            const { error } = await sb.rpc("update_chapter_with_pass_v2", {
-              p_chapter_id: chapterEditId,
-              p_password: pass,
-              p_title: title,
-              p_images: newImages,
-              p_content: null
-            });
-            if (error) throw new Error(error.message);
-          }
+          if (!editId && (!files || !files.length)) throw new Error("Vui lòng chọn ít nhất 1 trang ảnh.");
+          let urls = null;
+          if (files && files.length) { statusEl.textContent = `Đang tải lên ${files.length} trang ảnh...`; urls = await uploadImagesToStorage(files, `chapters/${comicId}`); }
+          const rpc = editId ? "update_chapter_with_pass_v2" : "add_chapter_with_pass_v2";
+          const payload = editId
+            ? { p_chapter_id: editId, p_password: pass, p_title: title, p_images: urls, p_content: null }
+            : { p_comic_id: comicId, p_password: pass, p_title: title, p_images: urls, p_content: null };
+          const { error } = await sb.rpc(rpc, payload);
+          if (error) throw new Error(error.message);
         }
-
-        closeModal("chapterModal");
-        await openComicDetail(comicId);
-      } catch (err) {
-        statusEl.textContent = err.message || "Có lỗi xảy ra.";
-      } finally {
-        btn.disabled = false;
-      }
+        closeModal("chapterModal"); await openComicDetail(comicId);
+      } catch (err) { statusEl.textContent = err.message || "Có lỗi xảy ra."; } finally { btn.disabled = false; }
     }
 
     function openDeleteComicModal(comicId) {
-      const comic = state.comics.find(c => c.id === comicId);
-      if (!comic) return;
+      const c = state.comics.find(x => x.id === comicId);
+      if (!c) return;
       document.getElementById("deleteModalTitle").textContent = "Xóa bộ";
-      document.getElementById("deleteModalDesc").textContent = `Bạn sắp xóa "${comic.title}" cùng toàn bộ các chap bên trong. Thao tác này không thể hoàn tác.`;
+      document.getElementById("deleteModalDesc").textContent = `Bạn sắp xóa "${c.title}" cùng toàn bộ các chap bên trong.`;
       document.getElementById("deleteTargetType").value = "comic";
-      document.getElementById("deleteTargetId").value = comic.id;
-      document.getElementById("deleteComicContextId").value = comic.id;
+      document.getElementById("deleteTargetId").value = c.id;
+      document.getElementById("deleteComicContextId").value = c.id;
       document.getElementById("deletePassInput").value = "";
       document.getElementById("deleteModalStatus").textContent = "";
       document.getElementById("deleteModal").showModal();
     }
-
     function openDeleteChapterModal(chapterId) {
-      const ch = state.chapters.find(item => item.id === chapterId);
+      const ch = state.chapters.find(x => x.id === chapterId);
       if (!ch) return;
       document.getElementById("deleteModalTitle").textContent = "Xóa chap";
-      document.getElementById("deleteModalDesc").textContent = `Bạn sắp xóa "${ch.title}". Thao tác này không thể hoàn tác.`;
+      document.getElementById("deleteModalDesc").textContent = `Bạn sắp xóa "${ch.title}".`;
       document.getElementById("deleteTargetType").value = "chapter";
       document.getElementById("deleteTargetId").value = ch.id;
       document.getElementById("deleteComicContextId").value = ch.comic_id;
@@ -1910,7 +1473,6 @@
       document.getElementById("deleteModalStatus").textContent = "";
       document.getElementById("deleteModal").showModal();
     }
-
     async function submitDeleteForm(e) {
       e.preventDefault();
       const type = document.getElementById("deleteTargetType").value;
@@ -1919,27 +1481,15 @@
       const pass = document.getElementById("deletePassInput").value;
       const statusEl = document.getElementById("deleteModalStatus");
       const btn = document.getElementById("deleteSubmitBtn");
-
-      btn.disabled = true;
-      statusEl.textContent = "Đang xác thực và xóa...";
-
+      btn.disabled = true; statusEl.textContent = "Đang xác thực và xóa...";
       try {
-        if (type === "comic") {
-          const { error } = await sb.rpc("delete_comic_with_pass", { p_comic_id: targetId, p_password: pass });
-          if (error) throw new Error(error.message);
-          closeModal("deleteModal");
-          await goHome();
-        } else {
-          const { error } = await sb.rpc("delete_chapter_with_pass", { p_chapter_id: targetId, p_password: pass });
-          if (error) throw new Error(error.message);
-          closeModal("deleteModal");
-          await openComicDetail(comicId);
-        }
-      } catch (err) {
-        statusEl.textContent = err.message || "Có lỗi xảy ra.";
-      } finally {
-        btn.disabled = false;
-      }
+        const rpc = type === "comic" ? "delete_comic_with_pass" : "delete_chapter_with_pass";
+        const payload = type === "comic" ? { p_comic_id: targetId, p_password: pass } : { p_chapter_id: targetId, p_password: pass };
+        const { error } = await sb.rpc(rpc, payload);
+        if (error) throw new Error(error.message);
+        closeModal("deleteModal");
+        if (type === "comic") await goHome(); else await openComicDetail(comicId);
+      } catch (err) { statusEl.textContent = err.message || "Có lỗi xảy ra."; } finally { btn.disabled = false; }
     }
 
     applyLockState();
