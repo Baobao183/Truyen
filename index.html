@@ -221,8 +221,7 @@
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
     }
-    .type-tabs::-webkit-scrollbar
-    { display: none; }
+    .type-tabs::-webkit-scrollbar { display: none; }
     .type-tab {
       padding: 5px 9px;
       font-size: 0.78rem;
@@ -473,7 +472,6 @@
         <select id="comicTypeSelect">
           <option value="comic">Truyện tranh</option>
           <option value="novel">Tiểu thuyết</option>
-          <option value="light_novel">Light Novel</option>
         </select>
       </div>
 
@@ -590,25 +588,23 @@
 
     const TYPE_LABELS = {
       comic: "Truyện tranh",
-      novel: "Tiểu thuyết",
-      light_novel: "Light Novel"
+      novel: "Tiểu thuyết"
     };
 
     function normalizeType(type) {
-      if (type === "novel" || type === "light_novel") return type;
+      if (type === "novel") return "novel";
       return "comic";
     }
 
     function isTextFormat(type) {
-      const t = normalizeType(type);
-      return t === "novel" || t === "light_novel";
+      return normalizeType(type) === "novel";
     }
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let state = {
       view: "home", // "home" | "comic" | "reader"
-      filterType: "all", // "all" | "comic" | "novel" | "light_novel"
+      filterType: "all", // "all" | "comic" | "novel"
       comics: [],
       currentComic: null,
       chapters: [],
@@ -1052,8 +1048,7 @@
       const tabs = [
         { key: "all", label: "Tất cả" },
         { key: "comic", label: "Truyện tranh" },
-        { key: "novel", label: "Tiểu thuyết" },
-        { key: "light_novel", label: "Light Novel" }
+        { key: "novel", label: "Tiểu thuyết" }
       ];
 
       const filtered = state.filterType === "all"
