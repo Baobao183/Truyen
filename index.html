@@ -358,7 +358,7 @@
       border-radius: 18px;
       box-shadow: 0 10px 28px rgba(24,54,83,.045);
       padding: 18px;
-      overflow: hidden;
+      overflow: visible;
     }
     @media (min-width: 768px) {
       .ocean-frame { padding: 22px 24px 26px; }
@@ -653,14 +653,15 @@
     .chap-search-box input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; }
 
     .chapter-list { display: flex; flex-direction: column; gap: 6px; }
-    .chapter-item { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px 9px 14px; display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+    .chapter-item { position: relative; background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px 9px 14px; display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+    .chapter-item:has(.dropdown-menu.open) { z-index: 60; }
     .chapter-title { font-weight: 600; cursor: pointer; flex: 1; min-width: 0; word-break: break-word; }
     .chapter-title:hover { color: var(--ocean); }
     .reading-tag { color: var(--ocean); font-weight: 650; font-size: 0.84rem; margin-left: 4px; }
 
     .menu-wrap { position: relative; display: inline-flex; align-items: center; }
     .icon-btn { padding: 6px 10px; font-size: 1.05rem; line-height: 1.1; min-width: 36px; }
-    .dropdown-menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); min-width: 165px; background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: var(--shadow); z-index: 40; flex-direction: column; gap: 3px; }
+    .dropdown-menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); min-width: 165px; background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: var(--shadow); z-index: 100; flex-direction: column; gap: 3px; }
     .dropdown-menu.open { display: flex; }
     .dropdown-item { width: 100%; text-align: left; background: transparent; border: none; border-radius: 7px; padding: 8px 10px; color: var(--navy); }
     .dropdown-item:hover { background: var(--sky-bg); }
@@ -866,6 +867,7 @@
 
     const SAVED_COMIC_KEY = "kho_truyen_current_comic_id";
     const SAVED_CHAPTER_KEY = "kho_truyen_current_chapter_id";
+    const SAVED_COMIC_TYPE_KEY = "kho_truyen_current_comic_type";
     const READING_MAP_KEY = "kho_truyen_reading_chapters_map";
     const READER_PAD_KEY = "kho_truyen_reader_padded";
     const READER_FONT_SIZE_KEY = "kho_truyen_reader_font_size";
@@ -975,12 +977,14 @@
       } catch (_) {}
     }
 
-    function saveReadingSession(comicId, chapterId = "") {
+    function saveReadingSession(comicId, chapterId = "", comicType = "") {
       try {
         if (comicId) sessionStorage.setItem(SAVED_COMIC_KEY, comicId);
         else sessionStorage.removeItem(SAVED_COMIC_KEY);
         if (chapterId) sessionStorage.setItem(SAVED_CHAPTER_KEY, chapterId);
         else sessionStorage.removeItem(SAVED_CHAPTER_KEY);
+        if (comicType) sessionStorage.setItem(SAVED_COMIC_TYPE_KEY, normalizeType(comicType));
+        else if (!comicId) sessionStorage.removeItem(SAVED_COMIC_TYPE_KEY);
       } catch (_) {}
     }
 
@@ -988,6 +992,7 @@
       try {
         sessionStorage.removeItem(SAVED_COMIC_KEY);
         sessionStorage.removeItem(SAVED_CHAPTER_KEY);
+        sessionStorage.removeItem(SAVED_COMIC_TYPE_KEY);
       } catch (_) {}
     }
 
@@ -1047,14 +1052,15 @@
 
     function isSiteUnlocked() { try { return sessionStorage.getItem(SITE_UNLOCK_KEY) === "1"; } catch (_) { return false; } }
     async function restoreAfterUnlock() {
-      let savedComicId = "", savedChapterId = "";
+      let savedComicId = "", savedChapterId = "", savedComicType = "comic";
       try {
         savedComicId = sessionStorage.getItem(SAVED_COMIC_KEY) || "";
         savedChapterId = sessionStorage.getItem(SAVED_CHAPTER_KEY) || "";
+        savedComicType = normalizeType(sessionStorage.getItem(SAVED_COMIC_TYPE_KEY) || "comic");
       } catch (_) {}
       if (savedComicId && savedChapterId) {
         state.view = "reader";
-        state.currentComic = { id: savedComicId, type: "comic" };
+        state.currentComic = { id: savedComicId, type: savedComicType };
         syncReaderChrome(); renderHeader();
         document.getElementById("app").innerHTML = `<p class="muted" style="padding:24px 14px">Đang mở lại chap...</p>`;
       }
@@ -1410,7 +1416,7 @@
       state.currentComic = { ...comic, type: normalizeType(comic.type) };
       state.currentChapter = null;
       if (!isSame) { state.chapSearchOpen = false; state.chapSearchQuery = ""; }
-      saveReadingSession(comicId, "");
+      saveReadingSession(comicId, "", comic.type);
       if (!silent) {
         state.view = "comic"; syncReaderChrome(); renderHeader(); pushAppHistory("comic", comicId, "");
         document.getElementById("app").innerHTML = `<div class="ocean-frame"><p class="muted">Đang tải danh sách chap...</p></div>`;
@@ -1514,7 +1520,7 @@
       const prevCh = idx > 0 ? state.chapters[idx - 1] : null;
       const nextCh = idx < state.chapters.length - 1 ? state.chapters[idx + 1] : null;
       state.view = "reader"; state.currentChapter = ch;
-      if (state.currentComic) { setActiveReadingChapter(state.currentComic.id, ch.id); saveReadingSession(state.currentComic.id, ch.id); }
+      if (state.currentComic) { setActiveReadingChapter(state.currentComic.id, ch.id); saveReadingSession(state.currentComic.id, ch.id, state.currentComic.type); }
       syncReaderChrome(); renderHeader(); pushAppHistory("reader", state.currentComic?.id || "", chapterId);
       const navFooter = `<div class="reader-nav-footer"><button type="button" ${prevCh ? `onclick="openReader('${prevCh.id}')"` : "disabled"}>← Chap trước</button><button type="button" ${nextCh ? `onclick="openReader('${nextCh.id}')"` : "disabled"}>Chap sau →</button></div>`;
       if (isTextFormat(state.currentComic?.type)) {
