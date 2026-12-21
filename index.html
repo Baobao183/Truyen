@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Bến Mộng — Nơi những giấc mơ tìm thấy câu chuyện</title>
+  <link rel="icon" type="image/png" href="https://zdrlhpoxrzuszuxgqqch.supabase.co/storage/v1/object/public/comics/banners/favicon-ben-mong.png" />
   <link rel="preload" as="image" href="https://zdrlhpoxrzuszuxgqqch.supabase.co/storage/v1/object/public/comics/banners/Screenshot_2026-12-20-15-07-59-00.jpg" fetchpriority="high" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -148,17 +149,23 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-weight: 650;
-      font-size: 1.12rem;
-      letter-spacing: .01em;
       cursor: pointer;
       white-space: nowrap;
       color: var(--header-text);
+      min-width: 0;
+      flex-shrink: 1;
     }
-    .brand-mark { flex: 0 0 auto; color: #D8EEFC; }
-    body[data-novel-theme="sepia"] .brand-mark,
-    body[data-novel-theme="light"] .brand-mark { color: var(--ocean-dark); }
-    .brand-name { font-family: Georgia, "Times New Roman", serif; letter-spacing: .02em; }
+    .brand-logo-img {
+      height: 46px;
+      max-width: 240px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+    body[data-novel-theme="sepia"] .brand-logo-img,
+    body[data-novel-theme="light"] .brand-logo-img {
+      filter: brightness(0.45) contrast(1.2);
+    }
     .home-nav {
       display: flex;
       align-items: center;
@@ -181,8 +188,10 @@
     }
     @media (max-width: 620px) {
       .home-nav { display: none; }
-      .brand { font-size: 1rem; }
-      .brand-mark { width: 30px; height: 30px; }
+      .brand-logo-img {
+        height: 36px;
+        max-width: 185px;
+      }
     }
     .reader-chap-title {
       flex: 1;
@@ -252,17 +261,18 @@
       justify-content: center;
       color: #ffd466;
     }
-    .theme-toggle-btn .icon-svg { width: 15px; height: 15px; }
+    .theme-toggle-btn.icon-svg { width: 15px; height: 15px; }
 
     .search-toggle-btn {
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       padding: 0;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
+    .search-toggle-btn.icon-svg { width: 15px; height: 15px; }
     .search-toggle-btn.active {
       background: var(--ocean) !important;
       border-color: var(--pastel) !important;
@@ -364,7 +374,7 @@
       .ocean-frame { padding: 22px 24px 26px; }
     }
 
-    /* Banner đại dương Bến Mộng (dùng <img> thật để tránh lỗi render nền CSS) */
+    /* Banner đại dương Bến Mộng */
     .hero-banner {
       position: relative;
       min-height: 270px;
@@ -723,14 +733,11 @@
 
   <header id="mainHeader">
     <div class="brand" onclick="goHome()" aria-label="Bến Mộng - Trang chủ">
-      <svg class="brand-mark" width="34" height="34" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-        <path d="M7 34.5C12.5 31.8 18.2 31.8 24 34.5C29.8 31.8 35.5 31.8 41 34.5V39C35.5 36.3 29.8 36.3 24 39C18.2 36.3 12.5 36.3 7 39V34.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-        <path d="M18 31V18.5L24 10L30 18.5V31" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-        <path d="M15 18H33M20 23H28M21 14H27" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M24 5V2.8M13.5 9L10.8 6.8M34.5 9L37.2 6.8" stroke="#A9D8F2" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M4 31C10 27.8 16.8 27.8 24 31C31.2 27.8 38 27.8 44 31" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-      </svg>
-      <span class="brand-name">Bến Mộng</span>
+      <img
+        src="https://zdrlhpoxrzuszuxgqqch.supabase.co/storage/v1/object/public/comics/banners/logo-ben-mong.png"
+        alt="Bến Mộng"
+        class="brand-logo-img"
+      />
     </div>
     <nav class="home-nav" aria-label="Danh mục truyện">
       <button type="button" onclick="setHomeFilter('all')">Khám phá</button>
