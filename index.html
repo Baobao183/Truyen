@@ -1259,9 +1259,14 @@
       });
 
       text = text.replace(/(__DIVIDER_\d+__)/g, "\n\n$1\n\n");
-      text = text.replace(/([”"])\s+([“"])/g, "$1\n\n$2");
+      // Tách 2 câu thoại đứng cạnh nhau (kể cả khi không có khoảng trắng)
+      text = text.replace(/([”"])\s*([“"])/g, "$1\n\n$2");
+      // Xuống dòng sau câu thoại có dấu hai chấm phía trước 
       text = text.replace(/(:\s*[“"][^”"]*[”"])\s*/g, "$1\n\n");
-      text = text.replace(/\.(?=\s|$)(?![”"’')\]])/g, ".\n\n");
+      // Tách dấu --- dính đầu câu phân cảnh (VD: "--- Bốn giờ chiều.")
+      text = text.replace(/(?:^|\n\n)(-{3,})\s+(?=\S)/g,"$1\n\n");
+      // Xuống dòng sau dấu chấm kết thúc câu (kể cả khi dính liền chữ cái tiếp theo)
+      text = text.replace(/\.(?=\s|$|[A-ZÀ-Ỹa-ỹĐđ“"‘'(\[])(?![“"‘')\]])/g, ".\n\n");
 
       text = text.replace(/__DEC_(\d+)__/g, (_, i) => decimals[Number(i)] || "");
       text = text.replace(/__ELLIPSIS_(\d+)__/g, (_, i) => ellipses[Number(i)] || "...");
