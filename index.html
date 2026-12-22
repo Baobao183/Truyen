@@ -261,7 +261,7 @@
       justify-content: center;
       color: #ffd466;
     }
-    .theme-toggle-btn.icon-svg { width: 15px; height: 15px; }
+    .theme-toggle-btn .icon-svg { width: 15px; height: 15px; }
 
     .search-toggle-btn {
       width: 32px;
@@ -272,7 +272,7 @@
       align-items: center;
       justify-content: center;
     }
-    .search-toggle-btn.icon-svg { width: 15px; height: 15px; }
+    .search-toggle-btn .icon-svg { width: 15px; height: 15px; }
     .search-toggle-btn.active {
       background: var(--ocean) !important;
       border-color: var(--pastel) !important;
@@ -700,6 +700,8 @@
     dialog.chapter-novel-dialog.fullscreen .field textarea.chapter-content-area { flex: 1; min-height: 0; height: 100%; }
     .modal-head-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
     .expand-btn { padding: 5px 9px; font-size: 0.8rem; }
+    .editor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .editor-action-btn { padding: 5px 10px; font-size: 0.8rem; background: var(--sky-bg); }
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 0.88rem; margin-bottom: 5px; color: var(--muted); }
     .field input, .field textarea, .field select { width: 100%; background: var(--sky-bg); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
@@ -826,7 +828,10 @@
         <input type="file" id="chapterImagesInput" accept="image/*" multiple />
       </div>
       <div class="field" id="chapterContentField" style="display:none">
-        <label for="chapterContentInput">Nội dung chap *</label>
+        <div class="editor-toolbar">
+          <label for="chapterContentInput" style="margin:0">Nội dung chap *</label>
+          <button type="button" class="editor-action-btn" onclick="formatNovelParagraphs()">Tự xuống dòng (., "...")</button>
+        </div>
         <textarea id="chapterContentInput" class="chapter-content-area" placeholder="Dán hoặc nhập nội dung chương..." oninput="updateChapterCounter()"></textarea>
         <div class="editor-counter" id="chapterCounter">0 chữ · 0 dòng</div>
       </div>
@@ -1221,6 +1226,54 @@
       const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
       const lines = txt ? txt.replace(/\r\n?/g, "\n").split("\n").length : 0;
       document.getElementById("chapterCounter").textContent = `${words.toLocaleString("vi-VN")} chữ · ${lines.toLocaleString("vi-VN")} dòng`;
+    }
+    function formatNovelParagraphs() {
+      const textarea = document.getElementById("chapterContentInput");
+      if (!textarea) return;
+      let text = textarea.value || "";
+      if (!text.trim()) return;
+
+      // Gộp toàn bộ xuống dòng lỗi khi sao chép trước khi tách đoạn
+      text = text.replace(/\r\n?/g, "\n").replace(/\n+/g, " ").replace(/[ \t]+/g, " ");
+
+      // Bảo vệ dải phân cách (---, ------...), dấu ba chấm và số thập phân
+      const dividers = [];
+      text = text.replace(/(?:^|\s)(-{3,})(?=\s|$)/g, (_, dashes) => {
+        const token = `__DIVIDER_${dividers.length}__`;
+        dividers.push(dashes);
+        return ` ${token} `;
+      });
+
+      const ellipses = [];
+      text = text.replace(/\.{3,}|…/g, (m) => {
+        const token = `__ELLIPSIS_${ellipses.length}__`;
+        ellipses.push(m);
+        return token;
+      });
+
+      const decimals = [];
+      text = text.replace(/\b\d+\.\d+\b/g, (m) => {
+        const token = `__DEC_${decimals.length}__`;
+        decimals.push(m);
+        return token;
+      });
+
+      text = text.replace(/(__DIVIDER_\d+__)/g, "\n\n$1\n\n");
+      text = text.replace(/([”"])\s+([“"])/g, "$1\n\n$2");
+      text = text.replace(/(:\s*[“"][^”"]*[”"])\s*/g, "$1\n\n");
+      text = text.replace(/\.(?=\s|$)(?![”"’')\]])/g, ".\n\n");
+
+      text = text.replace(/__DEC_(\d+)__/g, (_, i) => decimals[Number(i)] || "");
+      text = text.replace(/__ELLIPSIS_(\d+)__/g, (_, i) => ellipses[Number(i)] || "...");
+      text = text.replace(/__DIVIDER_(\d+)__/g, (_, i) => dividers[Number(i)] || "---");
+
+      const paragraphs = text
+        .split(/\n+/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      textarea.value = paragraphs.join("\n\n");
+      updateChapterCounter();
     }
     function renderNovelParagraphs(text = "") {
       const paras = String(text).replace(/\r\n?/g, "\n").split("\n").map(l => l.trim()).filter(Boolean);
