@@ -1236,9 +1236,9 @@
       // Gộp toàn bộ xuống dòng lỗi khi sao chép trước khi tách đoạn
       text = text.replace(/\r\n?/g, "\n").replace(/\n+/g, " ").replace(/[ \t]+/g, " ");
 
-      // Bảo vệ dải phân cách (---, ------...), dấu ba chấm và số thập phân
+      // Bảo vệ dải phân cách (-, —, – từ 3 ký tự trở lên), dấu ba chấm và số thập phân
       const dividers = [];
-      text = text.replace(/(?:^|\s)(-{3,})(?=\s|$)/g, (_, dashes) => {
+      text = text.replace(/(?:^|\s)([-—–]{3,})(?=\s|$|[A-Za-zÀ-Ỹà-ỹĐđ])/g, (_, dashes) => {
         const token = `__DIVIDER_${dividers.length}__`;
         dividers.push(dashes);
         return ` ${token} `;
@@ -1259,14 +1259,15 @@
       });
 
       text = text.replace(/(__DIVIDER_\d+__)/g, "\n\n$1\n\n");
+      text = text.replace(/(__DIVIDER_\d+__)(?=\S)/g, "$1\n\n");
       // Tách 2 câu thoại đứng cạnh nhau (kể cả khi không có khoảng trắng)
       text = text.replace(/([”"])\s*([“"])/g, "$1\n\n$2");
-      // Xuống dòng sau câu thoại có dấu hai chấm phía trước 
+      // Xuống dòng sau câu thoại có dấu hai chấm phía trước
       text = text.replace(/(:\s*[“"][^”"]*[”"])\s*/g, "$1\n\n");
-      // Tách dấu --- dính đầu câu phân cảnh (VD: "--- Bốn giờ chiều.")
-      text = text.replace(/(?:^|\n\n)(-{3,})\s+(?=\S)/g,"$1\n\n");
+      // Tách câu dẫn/hành động ngay sau câu thoại kết thúc bằng dấu kết câu + ngoặc đóng
+      text = text.replace(/([.!?]["”’])\s+(?=[A-ZÀ-ỸĐđ])/g, "$1\n\n");
       // Xuống dòng sau dấu chấm kết thúc câu (kể cả khi dính liền chữ cái tiếp theo)
-      text = text.replace(/\.(?=\s|$|[A-ZÀ-Ỹa-ỹĐđ“"‘'(\[])(?![“"‘')\]])/g, ".\n\n");
+      text = text.replace(/\.(?=\s|$|[A-ZÀ-Ỹa-zà-ỹĐđ“"‘'(\[])(?![”"’')\]])/g, ".\n\n");
 
       text = text.replace(/__DEC_(\d+)__/g, (_, i) => decimals[Number(i)] || "");
       text = text.replace(/__ELLIPSIS_(\d+)__/g, (_, i) => ellipses[Number(i)] || "...");
