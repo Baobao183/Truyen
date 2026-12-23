@@ -885,6 +885,8 @@
     const READER_FONT_SIZE_KEY = "kho_truyen_reader_font_size";
     const READER_THEME_KEY = "kho_truyen_reader_theme";
     const VIEWS_MAP_KEY = "kho_truyen_views_map";
+    const VIEW_COOLDOWN_KEY = "kho_truyen_view_cooldown_map";
+    const VIEW_COOLDOWN_MS = 30 * 60 * 1000;
 
     const TYPE_LABELS = { comic: "Truyện tranh", novel: "Tiểu thuyết" };
     function normalizeType(type) { return type === "novel" ? "novel" : "comic"; }
@@ -967,9 +969,18 @@
     function incrementComicViews(comicId) {
       if (!comicId) return;
       try {
+        const now = Date.now();
+        const rawCooldown = localStorage.getItem(VIEW_COOLDOWN_KEY);
+        const cooldown = rawCooldown ? JSON.parse(rawCooldown) : {};
+        const lastViewed = Number(cooldown[comicId] || 0);
+        if (now - lastViewed < VIEW_COOLDOWN_MS) return;
+
         const map = getViewsMap();
         map[comicId] = (parseInt(map[comicId] || "0", 10) || 0) + 1;
         localStorage.setItem(VIEWS_MAP_KEY, JSON.stringify(map));
+
+        cooldown[comicId] = now;
+        localStorage.setItem(VIEW_COOLDOWN_KEY, JSON.stringify(cooldown));
       } catch (_) {}
     }
     function formatViews(comicId) {
@@ -1295,7 +1306,11 @@
         const file = sorted[i];
         const ext = (file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "jpg").replace(/[^a-z0-9]/g, "") || "jpg";
         const path = `${folderPrefix}/${Date.now()}_${i}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: false, contentType: file.type || undefined });
+        const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, file, {
+          upsert: false,
+          cacheControl: "31536000",
+          contentType: file.type || undefined
+        });
         if (error) throw new Error(`Lỗi tải ảnh "${file.name}": ${error.message}`);
         urls.push(sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl);
       }
@@ -1593,7 +1608,7 @@
         document.getElementById("app").innerHTML = `<article id="readerTextWrap" class="reader-text-wrap theme-${getReaderTheme()}" onclick="toggleReaderHeaderOnTap()"><h2 class="reader-text-title">${escapeHtml(ch.title)}</h2><div id="readerTextBody" class="reader-text-body" style="font-size:${getReaderFontSize()}px">${renderNovelParagraphs(ch.content)}</div></article>${navFooter}`;
       } else {
         const imgs = Array.isArray(ch.images) ? ch.images : [];
-        document.getElementById("app").innerHTML = `<div class="reader-pages ${isReaderPadded() ? "padded" : ""}" onclick="toggleReaderHeaderOnTap()">${imgs.map((u, i) => `<img src="${escapeHtml(u)}" alt="Trang ${i + 1}" loading="lazy" />`).join("")}</div>${navFooter}`;
+        document.getElementById("app").innerHTML = `<div class="reader-pages ${isReaderPadded() ? "padded" : ""}" onclick="toggleReaderHeaderOnTap()">${imgs.map((u, i) => `<img src="${escapeHtml(u)}" alt="Trang ${i + 1}" loading="lazy" decoding="async" />`).join("")}</div>${navFooter}`;
       }
       window.scrollTo({ top: 0, behavior: "instant" }); lastScrollY = 0;
     }
