@@ -701,6 +701,37 @@
     dialog.chapter-novel-dialog.fullscreen .field textarea.chapter-content-area { flex: 1; min-height: 0; height: 100%; }
     .modal-head-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
     .expand-btn { padding: 5px 9px; font-size: 0.8rem; }
+    .editor-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .editor-label-row label { margin: 0; }
+    .focus-open-btn {
+      padding: 4px 9px;
+      font-size: 0.78rem;
+      background: var(--sky-bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+    .field.content-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      margin: 0 !important;
+      padding: 12px;
+      background: var(--white);
+      display: flex !important;
+      flex-direction: column;
+    }
+    .field.content-fullscreen textarea.chapter-content-area {
+      flex: 1;
+      min-height: 0 !important;
+      height: 100% !important;
+      resize: none;
+    }
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 0.88rem; margin-bottom: 5px; color: var(--muted); }
     .field input, .field textarea, .field select { width: 100%; background: var(--sky-bg); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
@@ -851,7 +882,10 @@
         <input type="file" id="chapterImagesInput" accept="image/*" multiple />
       </div>
       <div class="field" id="chapterContentField" style="display:none">
-        <label for="chapterContentInput">Nội dung chap *</label>
+        <div class="editor-label-row">
+          <label for="chapterContentInput">Nội dung chap *</label>
+          <button type="button" class="focus-open-btn" id="contentFullscreenBtn" onclick="toggleContentOnlyFullscreen()">Toàn màn hình</button>
+        </div>
         <textarea id="chapterContentInput" class="chapter-content-area" placeholder="Dán hoặc nhập nội dung chương..." oninput="updateChapterCounter()"></textarea>
         <div class="editor-counter" id="chapterCounter">0 chữ · 0 dòng</div>
       </div>
@@ -1252,13 +1286,26 @@
     }
     function closeModal(id) {
       const dlg = document.getElementById(id);
-      if (id === "chapterModal") { dlg.classList.remove("fullscreen"); document.getElementById("chapterExpandBtn").textContent = "Phóng to"; }
+      if (id === "chapterModal") {
+        dlg.classList.remove("fullscreen");
+        document.getElementById("chapterExpandBtn").textContent = "Phóng to";
+        document.getElementById("chapterContentField").classList.remove("content-fullscreen");
+        const fsBtn = document.getElementById("contentFullscreenBtn");
+        if (fsBtn) fsBtn.textContent = "Toàn màn hình";
+      }
       dlg.close();
     }
     function toggleChapterModalFullscreen() {
       const dlg = document.getElementById("chapterModal");
       const isFull = dlg.classList.toggle("fullscreen");
       document.getElementById("chapterExpandBtn").textContent = isFull ? "Thu gọn" : "Phóng to";
+    }
+    function toggleContentOnlyFullscreen() {
+      const field = document.getElementById("chapterContentField");
+      const btn = document.getElementById("contentFullscreenBtn");
+      const isFull = field.classList.toggle("content-fullscreen");
+      btn.textContent = isFull ? "Thu gọn" : "Toàn màn hình";
+      if (isFull) document.getElementById("chapterContentInput").focus();
     }
     function updateChapterCounter() {
       const txt = document.getElementById("chapterContentInput").value || "";
@@ -1579,7 +1626,7 @@
       syncReaderChrome(); renderHeader(); pushAppHistory("reader", state.currentComic?.id || "", chapterId);
       const navFooter = `<div class="reader-nav-footer"><button type="button" ${prevCh ? `onclick="openReader('${prevCh.id}')"` : "disabled"}>← Chap trước</button><button type="button" ${nextCh ? `onclick="openReader('${nextCh.id}')"` : "disabled"}>Chap sau →</button></div>`;
       if (isTextFormat(state.currentComic?.type)) {
-        document.getElementById("app").innerHTML = `<article id="readerTextWrap" class="reader-text-wrap theme-${getReaderTheme()}" onclick="toggleReaderHeaderOnTap()"><h2 class="reader-text-title">${escapeHtml(ch.title)}</h2><div id="readerTextBody" class="reader-text-body" style="font-size:${getReaderFontSize()}px">${renderNovelParagraphs(ch.content)}</div></article>${navFooter}`;
+        document.getElementById("app").innerHTML = `<article id="readerTextWrap" class="reader-text-wrap theme-${getReaderTheme()}" onclick="toggleReaderHeaderOnTap()"><div id="readerTextBody" class="reader-text-body" style="font-size:${getReaderFontSize()}px">${renderNovelParagraphs(ch.content)}</div></article>${navFooter}`;
       } else {
         const imgs = Array.isArray(ch.images) ? ch.images : [];
         document.getElementById("app").innerHTML = `<div class="reader-pages ${isReaderPadded() ? "padded" : ""}" onclick="toggleReaderHeaderOnTap()">${imgs.map((u, i) => `<img src="${escapeHtml(u)}" alt="Trang ${i + 1}" loading="lazy" decoding="async" />`).join("")}</div>${navFooter}`;
