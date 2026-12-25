@@ -94,7 +94,8 @@
       justify-content: center;
       padding: 18px;
     }
-    #siteLockOverlay.hidden { display: none; }
+    #siteLockOverlay.hidden { display: none !important; }
+    html.lock-checking body { visibility: hidden; }
     .site-lock-card {
       width: 100%;
       max-width: 400px;
@@ -700,8 +701,6 @@
     dialog.chapter-novel-dialog.fullscreen .field textarea.chapter-content-area { flex: 1; min-height: 0; height: 100%; }
     .modal-head-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
     .expand-btn { padding: 5px 9px; font-size: 0.8rem; }
-    .editor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-    .editor-action-btn { padding: 5px 10px; font-size: 0.8rem; background: var(--sky-bg); }
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 0.88rem; margin-bottom: 5px; color: var(--muted); }
     .field input, .field textarea, .field select { width: 100%; background: var(--sky-bg); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
@@ -721,6 +720,20 @@
       .recent-side { padding-left: 98px !important; }
     }
   </style>
+  <script>
+    (function () {
+      var unlocked = false;
+      try { unlocked = sessionStorage.getItem("kho_truyen_session_unlocked") === "1"; } catch (_) {}
+      if (!unlocked) document.documentElement.classList.add("lock-checking");
+      try {
+        if (localStorage.getItem("kho_truyen_site_theme") === "dark") {
+          document.addEventListener("DOMContentLoaded", function () {
+            document.body.dataset.siteTheme = "dark";
+          });
+        }
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body>
   <div id="siteLockOverlay" role="dialog" aria-modal="true" aria-labelledby="siteLockTitle">
@@ -732,6 +745,16 @@
       <div class="site-lock-error" id="siteLockError"></div>
     </form>
   </div>
+  <script>
+    (function () {
+      try {
+        if (sessionStorage.getItem("kho_truyen_session_unlocked") === "1") {
+          var ov = document.getElementById("siteLockOverlay");
+          if (ov) ov.classList.add("hidden");
+        }
+      } catch (_) {}
+    })();
+  </script>
 
   <header id="mainHeader">
     <div class="brand" onclick="goHome()" aria-label="Bến Mộng - Trang chủ">
@@ -828,10 +851,7 @@
         <input type="file" id="chapterImagesInput" accept="image/*" multiple />
       </div>
       <div class="field" id="chapterContentField" style="display:none">
-        <div class="editor-toolbar">
-          <label for="chapterContentInput" style="margin:0">Nội dung chap *</label>
-          <button type="button" class="editor-action-btn" onclick="formatNovelParagraphs()">Tự xuống dòng (., "...")</button>
-        </div>
+        <label for="chapterContentInput">Nội dung chap *</label>
         <textarea id="chapterContentInput" class="chapter-content-area" placeholder="Dán hoặc nhập nội dung chương..." oninput="updateChapterCounter()"></textarea>
         <div class="editor-counter" id="chapterCounter">0 chữ · 0 dòng</div>
       </div>
@@ -1100,8 +1120,15 @@
     function applyLockState() {
       const overlay = document.getElementById("siteLockOverlay");
       const input = document.getElementById("siteLockInput");
-      if (isSiteUnlocked()) { overlay.classList.add("hidden"); restoreAfterUnlock(); }
-      else { overlay.classList.remove("hidden"); setTimeout(() => input.focus(), 50); }
+      if (isSiteUnlocked()) {
+        overlay.classList.add("hidden");
+        document.documentElement.classList.remove("lock-checking");
+        restoreAfterUnlock();
+      } else {
+        overlay.classList.remove("hidden");
+        document.documentElement.classList.remove("lock-checking");
+        setTimeout(() => input.focus(), 50);
+      }
     }
     function submitSiteLock(e) {
       e.preventDefault();
@@ -1111,6 +1138,7 @@
         try { sessionStorage.setItem(SITE_UNLOCK_KEY, "1"); } catch (_) {}
         errorEl.textContent = "";
         document.getElementById("siteLockOverlay").classList.add("hidden");
+        document.documentElement.classList.remove("lock-checking");
         restoreAfterUnlock();
       } else {
         errorEl.textContent = "Đáp án chưa đúng. Vui lòng kiểm tra lại chữ hoa và dấu tiếng Việt.";
@@ -1237,60 +1265,6 @@
       const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
       const lines = txt ? txt.replace(/\r\n?/g, "\n").split("\n").length : 0;
       document.getElementById("chapterCounter").textContent = `${words.toLocaleString("vi-VN")} chữ · ${lines.toLocaleString("vi-VN")} dòng`;
-    }
-    function formatNovelParagraphs() {
-      const textarea = document.getElementById("chapterContentInput");
-      if (!textarea) return;
-      let text = textarea.value || "";
-      if (!text.trim()) return;
-
-      // Gộp toàn bộ xuống dòng lỗi khi sao chép trước khi tách đoạn
-      text = text.replace(/\r\n?/g, "\n").replace(/\n+/g, " ").replace(/[ \t]+/g, " ");
-
-      // Bảo vệ dải phân cách (-, —, – từ 3 ký tự trở lên), dấu ba chấm và số thập phân
-      const dividers = [];
-      text = text.replace(/(?:^|\s)([-—–]{3,})(?=\s|$|[A-Za-zÀ-Ỹà-ỹĐđ])/g, (_, dashes) => {
-        const token = `__DIVIDER_${dividers.length}__`;
-        dividers.push(dashes);
-        return ` ${token} `;
-      });
-
-      const ellipses = [];
-      text = text.replace(/\.{3,}|…/g, (m) => {
-        const token = `__ELLIPSIS_${ellipses.length}__`;
-        ellipses.push(m);
-        return token;
-      });
-
-      const decimals = [];
-      text = text.replace(/\b\d+\.\d+\b/g, (m) => {
-        const token = `__DEC_${decimals.length}__`;
-        decimals.push(m);
-        return token;
-      });
-
-      text = text.replace(/(__DIVIDER_\d+__)/g, "\n\n$1\n\n");
-      text = text.replace(/(__DIVIDER_\d+__)(?=\S)/g, "$1\n\n");
-      // Tách 2 câu thoại đứng cạnh nhau (kể cả khi không có khoảng trắng)
-      text = text.replace(/([”"])\s*([“"])/g, "$1\n\n$2");
-      // Xuống dòng sau câu thoại có dấu hai chấm phía trước
-      text = text.replace(/(:\s*[“"][^”"]*[”"])\s*/g, "$1\n\n");
-      // Tách câu dẫn/hành động ngay sau câu thoại kết thúc bằng dấu kết câu + ngoặc đóng
-      text = text.replace(/([.!?]["”’])\s+(?=[A-ZÀ-ỸĐđ])/g, "$1\n\n");
-      // Xuống dòng sau dấu chấm kết thúc câu (kể cả khi dính liền chữ cái tiếp theo)
-      text = text.replace(/\.(?=\s|$|[A-ZÀ-Ỹa-zà-ỹĐđ“"‘'(\[])(?![”"’')\]])/g, ".\n\n");
-
-      text = text.replace(/__DEC_(\d+)__/g, (_, i) => decimals[Number(i)] || "");
-      text = text.replace(/__ELLIPSIS_(\d+)__/g, (_, i) => ellipses[Number(i)] || "...");
-      text = text.replace(/__DIVIDER_(\d+)__/g, (_, i) => dividers[Number(i)] || "---");
-
-      const paragraphs = text
-        .split(/\n+/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-
-      textarea.value = paragraphs.join("\n\n");
-      updateChapterCounter();
     }
     function renderNovelParagraphs(text = "") {
       const paras = String(text).replace(/\r\n?/g, "\n").split("\n").map(l => l.trim()).filter(Boolean);
