@@ -691,9 +691,10 @@
     .reader-nav-footer button { flex: 1; padding: 10px 12px; font-weight: 600; }
     .mini-btn { padding: 5px 8px; font-size: 0.8rem; border-radius: 7px; }
 
+    dialog:not([open]) { display: none !important; }
     dialog { width: min(520px, calc(100% - 24px)); background: var(--white); color: var(--navy); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
     dialog::backdrop { background: rgba(24, 54, 83, 0.52); }
-    dialog.chapter-novel-dialog {
+    dialog.chapter-novel-dialog[open] {
       width: 100vw;
       max-width: 100vw;
       height: 100dvh;
@@ -705,9 +706,9 @@
       flex-direction: column;
       overflow-y: auto;
     }
-    dialog.chapter-novel-dialog > form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-    dialog.chapter-novel-dialog #chapterContentField { display: flex !important; flex-direction: column; flex: 1; min-height: 0; }
-    dialog.chapter-novel-dialog .field textarea.chapter-content-area { flex: 1; min-height: 180px; height: 100%; }
+    dialog.chapter-novel-dialog[open] > form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    dialog.chapter-novel-dialog[open] #chapterContentField { display: flex !important; flex-direction: column; flex: 1; min-height: 0; }
+    dialog.chapter-novel-dialog[open] .field textarea.chapter-content-area { flex: 1; min-height: 180px; height: 100%; }
 
     .modal-head-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
     .field { margin-bottom: 12px; }
@@ -1349,7 +1350,15 @@
     }
     function closeModal(id) {
       const dlg = document.getElementById(id);
-      dlg.close();
+      if (!dlg) return;
+      if (id === "chapterModal") {
+        dlg.classList.remove("chapter-novel-dialog");
+      }
+      if (typeof dlg.close === "function" && dlg.open) {
+        dlg.close();
+      } else {
+        dlg.removeAttribute("open");
+      }
     }
     function updateChapterCounter() {
       const txt = document.getElementById("chapterContentInput").value || "";
