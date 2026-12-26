@@ -695,20 +695,20 @@
     dialog { width: min(520px, calc(100% - 24px)); background: var(--white); color: var(--navy); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
     dialog::backdrop { background: rgba(24, 54, 83, 0.52); }
     dialog.chapter-novel-dialog[open] {
-  width: 100vw;
-  max-width: 100vw;
-  height: 100dvh;
-  max-height: 100dvh;
-  margin: 0;
-  border-radius: 0;
-  border: none;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-}
-dialog.chapter-novel-dialog[open] > form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-dialog.chapter-novel-dialog[open] #chapterContentField { display: flex !important; flex-direction: column; flex: 1; min-height: 0; }
-dialog.chapter-novel-dialog[open] .field textarea.chapter-content-area { flex: 1; min-height: 180px; height: 100%; }
+      width: 100vw;
+      max-width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0;
+      border-radius: 0;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    dialog.chapter-novel-dialog[open] > form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    dialog.chapter-novel-dialog[open] #chapterContentField { display: flex !important; flex-direction: column; flex: 1; min-height: 0; }
+    dialog.chapter-novel-dialog[open] .field textarea.chapter-content-area { flex: 1; min-height: 180px; height: 100%; }
 
     .modal-head-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
     .editor-label-row {
@@ -1414,26 +1414,109 @@ dialog.chapter-novel-dialog[open] .field textarea.chapter-content-area { flex: 1
       const paras = String(text).replace(/\r\n?/g, "\n").split("\n").map(l => l.trim()).filter(Boolean);
       return paras.length ? paras.map(p => `<p class="novel-para">${escapeHtml(p)}</p>`).join("") : `<p class="novel-para">(Chap này chưa có nội dung chữ.)</p>`;
     }
-    function sortFilesNaturally(fileList) {
-      return Array.from(fileList).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+
+    // [START AUTO_COMPRESS]
+    const UPLOAD_WEBP_QUALITY = 0.85;
+    const UPLOAD_MAX_WIDTH = 1600;
+    const UPLOAD_SKIP_UNDER_BYTES = 300 * 1024;
+
+    function loadImageForCompress(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("read_fail"));
+        };
+        img.src = url;
+      });
     }
-    async function uploadImagesToStorage(files, folderPrefix) {
+
+    async function lightCompressWebp(file) {
+      if (!file || !file.type || !file.type.startsWith("image/")) return file;
+      if (file.type === "image/gif" || file.size <= UPLOAD_SKIP_UNDER_BYTES) return file;
+
+      try {
+        const img = await loadImageForCompress(file);
+        const scale = img.width > UPLOAD_MAX_WIDTH ? UPLOAD_MAX_WIDTH / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+
+        const ctx = canvas.getContext("2d", { alpha: true });
+        if (!ctx) return file;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const blob = await new Promise(r => canvas.toBlob(r, "image/webp", UPLOAD_WEBP_QUALITY));
+        if (!blob || blob.size >= file.size) return file;
+
+        const base = (file.name || "page").replace(/\.[^.]+$/, "") || "page";
+        return new File([blob], `${base}.webp`, { type: "image/webp", lastModified: Date.now() });
+      } catch (_) {
+        return file;
+      }
+    }
+    // [END AUTO_COMPRESS]
+
+    function sortFilesNaturally(fileList) {
+      const collator = new Intl.Collator("vi", { numeric: true, sensitivity: "base" });
+      return Array.from(fileList).sort((a, b) => {
+        const cmp = collator.compare(a.name || "", b.name || "");
+        if (cmp !== 0) return cmp;
+        return (a.lastModified || 0) - (b.lastModified || 0);
+      });
+    }
+
+    async function uploadImagesToStorage(files, folderPrefix, onProgress) {
       const sorted = sortFilesNaturally(files);
       const urls = [];
+      let rawBytes = 0;
+      let finalBytes = 0;
+      let convertedCount = 0;
+
       for (let i = 0; i < sorted.length; i++) {
-        const file = sorted[i];
-        const ext = (file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "jpg").replace(/[^a-z0-9]/g, "") || "jpg";
+        const origFile = sorted[i];
+        rawBytes += origFile.size || 0;
+
+        if (typeof onProgress === "function") {
+          onProgress(`Đang nén ảnh ${i + 1}/${sorted.length}: ${origFile.name}...`);
+        }
+        const fileToUpload = await lightCompressWebp(origFile);
+        finalBytes += fileToUpload.size || 0;
+        if (fileToUpload !== origFile && fileToUpload.type === "image/webp") {
+          convertedCount++;
+        }
+
+        if (typeof onProgress === "function") {
+          onProgress(`Đang tải ảnh ${i + 1}/${sorted.length}...`);
+        }
+
+        const ext = (fileToUpload.name.includes(".") ? fileToUpload.name.split(".").pop().toLowerCase() : "jpg").replace(/[^a-z0-9]/g, "") || "jpg";
         const path = `${folderPrefix}/${Date.now()}_${i}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, file, {
+        const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, fileToUpload, {
           upsert: false,
           cacheControl: "31536000",
-          contentType: file.type || undefined
+          contentType: fileToUpload.type || undefined
         });
-        if (error) throw new Error(`Lỗi tải ảnh "${file.name}": ${error.message}`);
+        if (error) throw new Error(`Lỗi tải ảnh "${origFile.name}": ${error.message}`);
         urls.push(sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl);
       }
+
+      if (typeof onProgress === "function" && sorted.length > 0) {
+        const rawMB = (rawBytes / (1024 * 1024)).toFixed(2);
+        const finalMB = (finalBytes / (1024 * 1024)).toFixed(2);
+        onProgress(`Đã nén ${convertedCount}/${sorted.length} ảnh (${rawMB} MB → ${finalMB} MB). Đang lưu...`);
+      }
+
       return urls;
     }
+
     async function verifyComicPassword(comicId, password) {
       const { data, error } = await sb.rpc("verify_comic_pass", { p_comic_id: comicId, p_password: password });
       if (error) throw new Error(error.message);
@@ -1787,7 +1870,10 @@ dialog.chapter-novel-dialog[open] .field textarea.chapter-content-area { flex: 1
           const pass = document.getElementById("comicCreatePassInput").value;
           const type = normalizeType(document.getElementById("comicTypeSelect").value);
           let coverUrl = "";
-          if (coverFile) { statusEl.textContent = "Đang tải ảnh bìa..."; [coverUrl] = await uploadImagesToStorage([coverFile], "covers"); }
+          if (coverFile) {
+            statusEl.textContent = "Đang xử lý ảnh bìa...";
+            [coverUrl] = await uploadImagesToStorage([coverFile], "covers", msg => { statusEl.textContent = msg; });
+          }
           const { error } = await sb.rpc("create_comic_with_pass_v2", { p_title: title, p_description: desc, p_cover_url: coverUrl, p_password: pass, p_type: type });
           if (error) throw new Error(error.message);
           closeModal("comicModal"); await goHome();
@@ -1795,7 +1881,10 @@ dialog.chapter-novel-dialog[open] .field textarea.chapter-content-area { flex: 1
           const pass = document.getElementById("comicVerifyPassInput").value;
           await verifyComicPassword(editId, pass);
           let newCoverUrl = null;
-          if (coverFile) { statusEl.textContent = "Đang tải ảnh bìa mới..."; [newCoverUrl] = await uploadImagesToStorage([coverFile], "covers"); }
+          if (coverFile) {
+            statusEl.textContent = "Đang xử lý ảnh bìa mới...";
+            [newCoverUrl] = await uploadImagesToStorage([coverFile], "covers", msg => { statusEl.textContent = msg; });
+          }
           const { error } = await sb.rpc("update_comic_with_pass_v2", { p_comic_id: editId, p_password: pass, p_title: title, p_description: desc, p_cover_url: newCoverUrl });
           if (error) throw new Error(error.message);
           closeModal("comicModal"); await loadComics({ skipRenderHome: true }); await openComicDetail(editId);
@@ -1871,7 +1960,10 @@ dialog.chapter-novel-dialog[open] .field textarea.chapter-content-area { flex: 1
         } else {
           if (!editId && (!files || !files.length)) throw new Error("Vui lòng chọn ít nhất 1 trang ảnh.");
           let urls = null;
-          if (files && files.length) { statusEl.textContent = `Đang tải lên ${files.length} trang ảnh...`; urls = await uploadImagesToStorage(files, `chapters/${comicId}`); }
+          if (files && files.length) {
+            statusEl.textContent = `Chuẩn bị nén & tải lên ${files.length} trang ảnh...`;
+            urls = await uploadImagesToStorage(files, `chapters/${comicId}`, msg => { statusEl.textContent = msg; });
+          }
           const rpc = editId ? "update_chapter_with_pass_v2" : "add_chapter_with_pass_v2";
           const payload = editId
             ? { p_chapter_id: editId, p_password: pass, p_title: title, p_images: urls, p_content: null }
